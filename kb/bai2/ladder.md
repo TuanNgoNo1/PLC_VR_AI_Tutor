@@ -7,16 +7,23 @@ Từ khóa: Ladder, rung, thường mở, thường đóng, F5, F6, F7, OUT, ti�
 Nội dung:
 Tiếp điểm thường mở thỏa khi bit tham chiếu ON. Tiếp điểm thường đóng thỏa khi bit tham chiếu OFF. Cuộn dây OUT ghi kết quả điều kiện của rung vào bit đích. Trong ví dụ đọc sơ đồ, tiếp điểm thường mở đứng trước OUT khiến bit đích ON khi điều kiện đúng, và OFF khi điều kiện sai. F5 chèn tiếp điểm thường mở và F7 chèn cuộn dây OUT trong hướng dẫn của Bài 2.
 
-## B2-LAD-002 — Kích, duy trì và kết thúc phát xung trong ví dụ
-Nguồn: 2.-Hướng-dẫn-thí-nghiệm-thực-hành (1).pdf, phần f Phát xung điều khiển vị trí, trang in 28–29 (trang PDF 33–34).
+## B2-LAD-002 — Kích, duy trì và kết thúc phát xung trong MAIN
+Nguồn: MappingCodeLadder_Bai2_8trang.pdf, trang PDF 3, MAIN step 0 và 17.
 Trạng thái: verified
-Từ khóa: M1, M11, M8029, start, dừng, kết thúc, giữ, tự duy trì, DPLSR, PLC
+Từ khóa: M1, M11, M8029, start, dừng, kết thúc, giữ, tự duy trì, DPLSY, PLC
 Nội dung:
-Trong ví dụ giáo trình, M1 là tín hiệu khởi động, nhánh song song M11 duy trì điều kiện sau khi bỏ tín hiệu khởi động. Tiếp điểm thường đóng tham chiếu M8029 làm mất điều kiện khi cờ hoàn tất phát xung ON. Đây là cơ chế dừng khi hoàn thành của ví dụ; tài liệu này chưa xác nhận rung chạy/dừng, reset hoặc dừng khẩn của chương trình thực tế đang nạp trên trạm. DPLSR trong ví dụ dùng thông số tần số, tổng số xung, thời gian tăng tốc và ngõ phát. Địa chỉ thanh ghi đang dùng trên trạm cần đối chiếu MAIN và Global Device Comment.
+Trong MAIN, M1 là tín hiệu khởi động và nhánh M11 tự duy trì. Tiếp điểm thường đóng M8029 làm mất điều kiện khi cờ hoàn tất ON. Lệnh phát xung của bản in là DPLSY D100 D110 Y000, với tần số ở D100, tổng xung ở D110 và ngõ phát Y000. Rung điều kiện M8029 ở step 17 reset M6 và M7. Trình tự này mô tả logic offline của bản in.
 
-## B2-LAD-003 — Tín hiệu chiều trong ví dụ giáo trình
-Nguồn: 2.-Hướng-dẫn-thí-nghiệm-thực-hành (1).pdf, phần g Điều khiển chiều quay, trang in 29 (trang PDF 34).
+## B2-LAD-003 — Tín hiệu chiều trong MAIN
+Nguồn: MappingCodeLadder_Bai2_8trang.pdf, trang PDF 3, MAIN step 21–28.
 Trạng thái: verified
 Từ khóa: hướng, chiều quay, thuận, ngược, nghịch, M2, M8, Y001, SET, RST
 Nội dung:
-Sơ đồ ví dụ dùng M2 để kích SET Y001, đưa tín hiệu chiều lên 1 cho chiều thuận. M8 kích RST Y001, đưa tín hiệu xuống 0 cho chiều ngược. Đây là mô tả cách đọc ví dụ, chưa xác nhận ánh xạ của trạm đang chạy. Khi xem bài, phân biệt bit yêu cầu chọn chiều, ngõ phát tín hiệu chiều và chiều mà telemetry báo về.
+Nhánh M2 dùng SET Y001, SET M9 và RST M10 để chọn chiều thuận theo logic chương trình. Nhánh M8 dùng RST Y001, SET M10 và RST M9 để chọn chiều ngược. Khi xem bài, phân biệt bit yêu cầu chọn chiều, ngõ phát tín hiệu chiều và chiều mà telemetry báo về.
+
+## B2-LAD-004 — Reset bộ đếm, reset dữ liệu và dừng theo logic
+Nguồn: MappingCodeLadder_Bai2_8trang.pdf, trang PDF 5, MAIN step 197, 216 và 248.
+Trạng thái: verified
+Từ khóa: M12, M13, M17, M8029, reset encoder, bộ đếm, dừng, E-stop, C251, C253
+Nội dung:
+M12 đưa hai bộ đếm C251 và C253 về 0 trong bản in. M13 xóa vùng D0–D499, đặt M8029 và reset M11; ảnh hưởng rộng hơn reset riêng bộ đếm. M17 đặt M8029 để yêu cầu dừng theo logic PLC. Rung M17 không chứng minh cơ cấu dừng khẩn cắt nguồn phần cứng. Reset bộ đếm chỉ đổi mốc dữ liệu, không làm trục quay về vị trí cũ.

@@ -1,6 +1,17 @@
 # Giáo trình AI Tutor · Bài thực hành 2
 
-Dùng cùng GX Works2 và Unity Bài 2. Mỗi mô-đun có một thao tác, kết quả quan sát và mục KB để hỏi tiếp. Các số minh họa dưới đây là giá trị tính hoặc tiêu chí từ mã nguồn. Bộ câu hỏi kiểm tra và nguồn kỳ vọng nằm trong [bộ câu hỏi Bài 2](bai2-cau-hoi-kiem-tra.md).
+Dùng cùng GX Works2 và Unity Bài 2. Mỗi mô-đun tập trung vào một nhóm rung trong MAIN có sẵn, rồi kiểm tra đầu ra của nhóm đó. Học và sửa thử trên bản sao offline. Các số minh họa là giá trị tính hoặc tiêu chí từ mã nguồn. Xem [bộ câu hỏi Bài 2](bai2-cau-hoi-kiem-tra.md).
+
+| Mô-đun | Phần Ladder cần đọc hoặc luyện | Kiểm tra trước khi chuyển phần |
+| --- | --- | --- |
+| 1. Đọc rung | Một tiếp điểm và một cuộn dây OUT trên project luyện tập | Giải thích đích OUT theo trạng thái tiếp điểm và Build thành công. |
+| 2. Tốc độ | Nhóm tính D146 → D150 → D128 → D100 | Với dữ liệu thử 10 và 5 RPM, thương nguyên lần lượt là 833 và 416 Hz. |
+| 3. Vòng và góc | Hai nhánh M4/M5 hội tụ vào D104 rồi sang D110 | Nhánh vòng cho 5.000 xung ở 1 vòng. Nhánh góc cho 2.500 xung ở 180° và 1.250 xung ở 90°. |
+| 4. Chiều, phát xung và dừng | Hai nhánh chiều, rung M1/M11/M8029 và DPLSY ở trang PDF 3; nhóm reset ở trang PDF 5 | Đọc đường tín hiệu thuận/ngược, xác định điều kiện kết thúc và phân biệt reset bộ đếm, reset dữ liệu, dừng theo logic. Xác nhận trên bản offline. |
+| 5. Phản hồi | Đọc nhóm encoder và phần giao tiếp có sẵn, rồi xem dữ liệu Unity | Phân biệt RPM đặt/RPM phản hồi, ghi mốc encoder và kiểm tra độ mới của mẫu. |
+| 6. Hai test cuối | Dùng cùng chương trình đã Build và dữ liệu phản hồi của từng lượt | Test 1 quay thuận 1 vòng ở 10 RPM. Test 2 quay thuận 180° rồi ngược 180° ở 5 RPM, kiểm tra từng pha và mốc cuối. |
+
+Khi luyện, tái sử dụng nhóm quy đổi tốc độ, hướng và phát xung cho cả hai bài test. Chỉ nhánh tạo số xung mục tiêu thay đổi giữa bài theo vòng và theo góc. Phần giao tiếp RS-485 và bộ chấm là phụ thuộc có sẵn để kiểm tra luồng, không cần gõ lại trong từng mô-đun.
 
 ## 1. Đọc một rung Ladder trong GX Works2
 
@@ -12,26 +23,26 @@ Dùng cùng GX Works2 và Unity Bài 2. Mỗi mô-đun có một thao tác, kế
 
 **Kết quả.** Chỉ được địa chỉ của tiếp điểm và đích OUT trên rung đang xem. Tra `B2-LAD-001` và `B2-GX-001`.
 
-## 2. Lần theo tín hiệu chạy, kết thúc và chọn chiều
+## 2–3. Tính tốc độ, số vòng và góc
+
+**Mục tiêu.** Phân biệt tần số xung với số xung mục tiêu và nhận biết các thanh ghi đặt trong bản in.
+
+1. Trên trang PDF 4–5 của bản mapping, lần theo `D146 → D150 → D128 → D100`. Tính tay `RPM × 5000 / 60` rồi so thương nguyên 833 và 416 Hz cho hai mức 10 và 5 RPM.
+2. Trên trang PDF 4, lần theo M4 từ `D112` và M5 từ `D114`. Tính kết quả của mỗi nhánh trong một ca riêng. Hai nhánh đều cập nhật `D104`, sau đó MAIN chuyển sang `D110`.
+
+**Kết quả.** Đọc được tần số Hz và tổng xung trong hai nhóm tính. Tra `B2-UNIT-001`, `B2-UNIT-002` và `B2-GX-002`.
+
+## 4. Lần theo tín hiệu chọn chiều, phát xung và kết thúc
 
 **Mục tiêu.** Phân biệt yêu cầu chạy, nhánh duy trì, điều kiện kết thúc và tín hiệu chiều.
 
-1. Mở phần f–g của tài liệu thực hành, trang in 28–29. Trên ví dụ, tìm `M1` bắt đầu, nhánh `M11` duy trì và tiếp điểm thường đóng `M8029` ngắt điều kiện khi cờ hoàn tất ON.
-2. Nhìn khối `DPLSR` trong tài liệu để phân vai các toán hạng. Đầu vào biểu diễn tần số, tổng xung và thời gian tăng tốc; đầu ra là tín hiệu xung. Tìm `SET Y001` và `RST Y001` trong ví dụ chọn chiều.
-3. So với MAIN và chú thích thiết bị của trạm khi có. Chỉ áp dụng địa chỉ đã được đối chiếu với phiên bản đang dùng.
+1. Trên trang PDF 3 của bản mapping, tìm `M1` bắt đầu, nhánh `M11` duy trì và tiếp điểm thường đóng `M8029` ngắt điều kiện khi cờ hoàn tất ON.
+2. Đọc `DPLSY D100 D110 Y000` và hai nhánh `SET Y001` / `RST Y001`. Kiểm tra hướng bằng trạng thái ngõ chiều và các cờ M9/M10 trên bản offline.
+3. Trên trang PDF 5, phân biệt tác động của M12, M13 và M17. M17 là yêu cầu dừng theo logic PLC, còn dừng khẩn vật lý cần xác nhận riêng trên trạm.
 
-**Kết quả.** Giải thích được luồng từ yêu cầu đến phát xung và kết thúc, và xác định phần phải kiểm tra trên MAIN. Tra `B2-LAD-002` và `B2-LAD-003`.
+**Kết quả.** Giải thích được luồng từ yêu cầu đến phát xung và kết thúc. Tra `B2-LAD-002` đến `B2-LAD-004`.
 
-## 3. Tính tốc độ, số vòng và góc trước khi quan sát
-
-**Mục tiêu.** Phân biệt tần số xung quyết định tốc độ với số xung quyết định quãng quay.
-
-1. Theo giả thiết của bài là 5.000 xung/vòng, tính tần số bằng `RPM × 5000 / 60`. Với 10 RPM, kết quả lý thuyết là khoảng 833,33 Hz.
-2. Tính tổng xung theo `số vòng × 5000` hoặc `góc / 360 × 5000`. So sánh một vòng, 180° và 90°. Kết quả tương ứng 5.000, 2.500 và 1.250 xung.
-
-**Kết quả.** Ghi rõ đơn vị của từng kết quả và cấu hình xung/vòng đã dùng. Tra `B2-UNIT-001` và `B2-UNIT-002`.
-
-## 4. Đọc dữ liệu Unity cùng trạng thái trạm
+## 5. Đọc dữ liệu Unity cùng trạng thái trạm
 
 **Mục tiêu.** Phân biệt tốc độ đặt, tốc độ phản hồi và vị trí.
 
@@ -41,7 +52,7 @@ Dùng cùng GX Works2 và Unity Bài 2. Mỗi mô-đun có một thao tác, kế
 
 **Kết quả.** Diễn giải được một mẫu telemetry và giới hạn của mẫu đó. Tra `B2-TEL-001` đến `B2-TEL-003`.
 
-## 5. Đối chiếu hai test với tiêu chí chấm
+## 6. Đối chiếu hai test với tiêu chí chấm
 
 **Mục tiêu.** Dùng chênh lệch encoder, RPM phản hồi và chiều để hiểu kết quả chấm.
 
@@ -50,10 +61,10 @@ Dùng cùng GX Works2 và Unity Bài 2. Mỗi mô-đun có một thao tác, kế
 
 **Kết quả.** Nêu được tiêu chí vị trí, tốc độ, chiều dựa trên cùng lượt. Tra `B2-TEST-001` và `B2-TEST-002`.
 
-## Chờ đối chiếu Ladder trạm
+## Nguồn và nghiệm thu trên trạm
 
 | Nội dung | Bằng chứng cần đối chiếu |
 | --- | --- |
-| Địa chỉ nhập tốc độ, góc và các thanh ghi trung gian | Project GX Works2 đang dùng hoặc bản xuất MAIN và Global Device Comment. Bảng ở trang in 22 và các ví dụ ở trang in 26–29 của PDF gán vai trò khác nhau cho D128/D146 và D100/D104/D110. |
-| Rung chạy/dừng, reset, chọn chiều và liên động thực tế | MAIN của trạm và chú thích thiết bị. Các mục KB hiện mô tả sơ đồ ví dụ trong giáo trình. |
+| Mapping dùng trong bài | `MappingCodeLadder_Bai2_8trang.pdf`, trang PDF 3–6. Văn bản trích từ bốn trang MAIN khớp với bản PDF dài trong ZIP KB. |
+| Xác nhận project khi thực hành | `Bai2_RS485_TX.gxw` gửi riêng là bản dùng để mở trong GX Works2. Tệp GXW cùng tên trong ZIP khác mã băm, nên cần xem MAIN của bản gửi riêng và xác nhận phiên bản đang nạp trước khi nghiệm thu trên trạm. |
 | Xác nhận hành vi khi encoder thực bằng 0 và khi nộp điểm | Trace từ phiên thực hành có thời điểm, RPM, encoder, trạng thái RUN/STOP và trạng thái nộp. Code `ReadEncoder` có nhánh thay thế khi encoder bằng 0. |
