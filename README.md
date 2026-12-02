@@ -1,6 +1,6 @@
-# PLC AI Tutor — P1 Backend Mock
+# PLC AI Tutor — Backend chung
 
-FastAPI dùng chung cho Unity VR Bài 1 và Web Bài 2 theo [Contract v2.1](contract/CONTRACT.md). Bản P1 trả phản hồi mẫu để Lương (TV2) và Đạt (TV3) thử luồng tích hợp ngay. Mock chạy local và không cần API key. Thư mục Unity, WebGL và gateway PLC/RS-485 hiện có được giữ riêng.
+FastAPI dùng chung cho Unity VR Bài 1 và Web Bài 2 theo [Contract v2.1](contract/CONTRACT.md). Mặc định server chạy Mock, nên Lương (TV2) và Đạt (TV3) có thể thử tích hợp độc lập, không cần API key. Tuấn có thể bật Real trên bản local để thử BM25 và Gemini. Unity, WebGL và gateway PLC/RS-485 hiện có được giữ riêng.
 
 ## Chạy trên Windows
 
@@ -17,8 +17,20 @@ Giữ cửa sổ PowerShell mở khi thử API. Dừng bằng `Ctrl+C`.
 - [Health](http://127.0.0.1:8000/health) trả `{"status":"ok","mode":"mock","retrieval_mode":"bm25"}`. Trường `retrieval_mode` là cấu hình dự kiến của bản Real.
 - [Swagger](http://127.0.0.1:8000/docs) cho phép gửi request từ trình duyệt. Mở endpoint, bấm **Try it out**, nhập dữ liệu rồi bấm **Execute**.
 - [OpenAPI JSON](http://127.0.0.1:8000/openapi.json) mô tả schema, dùng cho công cụ tích hợp.
+- [Trang chat Bài 2](http://127.0.0.1:8000/tutor) thử chat tự do, ngữ cảnh và nguồn trên cùng backend.
 
-## Thử chat
+## Bật Real trên máy Tuấn
+
+1. Sao chép `.env.example` thành `.env` nếu chưa có. Đặt `AI_MODE=real`, giữ `RETRIEVAL_MODE=bm25` và lưu key của Tuấn vào `GEMINI_API_KEY`. Giữ `.env` cục bộ trên máy chạy backend. Có thể tạo key theo [tài liệu Google](https://aistudio.google.com/docs/api-key).
+2. Khởi động lại backend. Mặc định chat và audio dùng `gemini-3.8-flash`. Có thể đặt `GEMINI_CHAT_MODEL` và `GEMINI_AUDIO_MODEL` theo các model có quyền sử dụng trong project Google. Xem model mặc định trong [tài liệu Google](https://aistudio.google.com/docs/models/gemini-3.8-flash).
+3. Kiểm tra `/health` hiện Real và BM25. Sau đó gửi câu thật để xác nhận key, model và quota. Ví dụ hỏi “Servo driver nhận tín hiệu gì?” với `bai1` và “speedRpm khác setSpeedRpm thế nào?” với `bai2`. Thử thêm WAV có tiếng Việt rõ ở `/api/v1/transcribe`. `/health` kiểm tra cấu hình cục bộ, còn các request thực tế kiểm tra truy cập Gemini.
+4. Đặt lại `AI_MODE=mock` hoặc chạy bản P1 riêng để tiếp tục thử client bất cứ lúc nào.
+
+BM25 đọc các mục `verified` trong kho dùng chung và kho của bài đang hỏi. Khởi động lại backend sau khi sửa KB để lập chỉ mục lại. Kho hiện chỉ phủ một số nội dung đã đối chiếu từ tài liệu bàn servo và mã gateway Bài 2. Khi thiếu nguồn, backend báo thiếu căn cứ. Định dạng KB nằm trong [Contract](contract/CONTRACT.md).
+
+Real chỉ sinh highlight khi `contract/scene_objects.json` chứa ID cảnh đã được xác nhận. Registry đi kèm vẫn là mẫu Mock. Gemini nhận câu hỏi, ngữ cảnh, lịch sử ngắn và đoạn nguồn phù hợp khi chạy Real. Console ghi mã yêu cầu, thời gian xử lý, bài và ID đoạn được lấy.
+
+## Thử chat Mock
 
 Trong Swagger, chọn `POST /api/v1/chat`. Ví dụ này dùng ID minh họa trong [registry Mock](contract/scene_objects.json).
 
@@ -41,7 +53,7 @@ Trong Swagger, chọn `POST /api/v1/chat`. Ví dụ này dùng ID minh họa tro
 
 Chat thành công luôn trả `mode="mock"` và `sources=[]`. Bài 2 luôn trả `actions=[]`. Dùng `lesson_id="bai2"` và có thể truyền `module_id`, `step_id`, `selected_text` trong `context`. `context` là tùy chọn. Mỗi phiên dùng `session_id` riêng. Server lưu tối đa 5 lượt chat thành công theo cặp bài và phiên trong RAM, dữ liệu mất khi khởi động lại.
 
-## Thử gửi audio
+## Thử gửi audio Mock
 
 Trong Swagger, mở `POST /api/v1/transcribe`, chọn file [mock-sample.wav](docs/mock-sample.wav) ở trường `audio` rồi bấm **Execute**. Hoặc dùng lệnh này trong cửa sổ PowerShell khác.
 
@@ -59,4 +71,4 @@ File mẫu là WAV PCM mono 16 kHz. Mọi file hợp lệ nhận cùng kết qu�
 - **Lương (TV2)** nhận base URL hoặc bản Mock chạy local, Contract và file WAV mẫu để thử Unity client. Thử tải audio, hiện transcript, gửi chat với context đã chụp lúc bắt đầu hỏi, rồi xử lý lỗi và thử lại theo Contract.
 - **Đạt (TV3)** nhận cùng bản Mock và registry mẫu. Dùng `mock:highlight` để thử action handler và gửi lại bảng ID thật khi đã chốt. ID `encoder` hiện là dữ liệu thử.
 
-`server/` chứa backend, `contract/` chứa schema dùng chung và registry, `docs/` chứa file thử. Các thư mục `kb/` và `web/` được tạo sẵn theo cấu trúc repo cho các milestone tiếp theo.
+`server/` chứa backend, `contract/` chứa schema dùng chung và registry, `docs/` chứa file thử, `kb/` chứa các mục nguồn và `web/` chứa trang chat tối thiểu.
