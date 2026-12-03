@@ -5,4 +5,5 @@
 - Mic giả lập Edge đã tạo WAV PCM mono 16 kHz. POST transcribe vào Mock thành công và transcript được tự gửi sang chat. Kiểm tra mic thật trên V3 còn chờ nghiệm thu.
 - Kiểm tra hồi quy 31 request HTTP của Contract cũ. Bài 1 tiếp tục dùng API gốc. Kiểm tra các câu mapping V3 và đường phân tách kho theo bài.
 - Origin preview thử trả 404 cho Swagger, API gốc, Guacamole, Unity, camera, telemetry và trạng thái COM3. Alias chat từ chối Bài 1, từ chối POST thiếu header Tutor và trả 429 khi tới ngưỡng riêng.
-- Tutor Mode mặc định trả Lab chưa cấp quyền, không mở iframe thiết bị. Nghiệm thu adapter thật phụ thuộc xác thực ca, TLS, WebGL và quyền Server.
+- Gemini Real đã được thử qua alias bằng dữ liệu tổng hợp đơn vị phút/giây và WAV im lặng, trả nguồn tương ứng và transcript rỗng. Chưa gửi dữ liệu trạm hoặc bản thu của học viên trong phép thử này.
+- Tutor Mode mặc định trả Lab chưa cấp quyền, không mở iframe thiết bị. Adapter trong phiên mô phỏng đã qua kiểm tra iframe giữ nguyên khi kéo splitter, chặn event sai nguồn và ẩn số liệu stale. Nghiệm thu adapter thật phụ thuộc xác thực ca, TLS, WebGL và quyền Server.

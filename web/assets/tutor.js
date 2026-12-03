@@ -71,6 +71,8 @@ function renderIllustration() {
     const label = element("label", speed ? "Tốc độ minh họa" : "Góc quay minh họa", "label");
     const input = element("input");
     const output = element("output");
+    const dial = element("span", null, "angle-dial");
+    dial.setAttribute("aria-hidden", "true");
     input.id = "demo-value";
     input.type = "range";
     input.min = speed ? "1" : "0";
@@ -81,9 +83,11 @@ function renderIllustration() {
       const value = Number(input.value);
       const result = Math.floor(value * 5000 / (speed ? 60 : 360));
       output.textContent = value + (speed ? " RPM → " : "° → ") + result.toLocaleString("vi-VN") + (speed ? " Hz" : " xung");
+      if (!speed) dial.style.setProperty("--angle", value + "deg");
     }
     input.addEventListener("input", update);
     host.append(label, input, output);
+    if (!speed) host.prepend(dial);
     update();
   }
 }

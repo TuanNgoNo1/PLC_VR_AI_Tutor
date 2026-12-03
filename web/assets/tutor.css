@@ -87,6 +87,12 @@ article p { margin: .15rem 0; }
 .illustration:not(:empty) { padding: .7rem; margin: .75rem 0; border-radius: 7px; background: #f7f7f9; }
 .illustration .row > span { background: #fff; border: 1px solid var(--border); padding: .3rem .5rem; border-radius: 5px; }
 .illustration input[type=range] { accent-color: var(--primary); margin: 0 .65rem 0 0; vertical-align: middle; }
+.angle-dial {
+  float: right; width: 50px; height: 50px; border-radius: 50%; border: 2px solid #b9b4b4;
+  background: conic-gradient(var(--primary) var(--angle), #fff var(--angle));
+  margin: 0 0 .3rem .6rem;
+}
+.illustration { display: flow-root; }
 .rung { width: 100%; text-align: left; display: block; padding: .62rem; margin: .55rem 0; overflow-wrap: anywhere; }
 .rung[aria-pressed=true] { border-color: var(--primary); background: var(--light); }
 code { color: #83252b; font-family: Consolas, "Courier New", monospace; }

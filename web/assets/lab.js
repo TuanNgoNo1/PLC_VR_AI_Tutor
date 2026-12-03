@@ -35,8 +35,12 @@ export function unityScore(event, origin, frame) {
   if (message.type !== "PDTWIN_SUBMIT" || typeof message.details !== "string" || message.details.length > 12000) return null;
   try {
     const details = JSON.parse(message.details);
-    if (!details || !details.test1 || !details.test2 ||
-        typeof details.test1 !== "object" || typeof details.test2 !== "object") return null;
+    const validTest = (test) => test && typeof test.passed === "boolean" &&
+      typeof test.state === "string" && Number.isFinite(test.bestScore) &&
+      test.bestScore >= 0 && test.bestScore <= 5;
+    if (!details || details.schemaVersion !== 2 || details.lesson !== "BAI_2" ||
+        !Number.isFinite(details.totalScore) || Math.abs(details.totalScore - message.score) > .01 ||
+        !validTest(details.test1) || !validTest(details.test2)) return null;
   } catch { return null; }
   return {score: message.score, submitted: true};
 }
@@ -71,6 +75,15 @@ export async function startLab() {
   const unity = mount("unity");
   mount("camera");
   find("camera-status").textContent = "Đã nhúng trang camera";
+  const gatewayStatus = find("gateway-status");
+  gatewayStatus.hidden = false;
+
+  const readStatus = async (path) => {
+    try {
+      const response = await fetch(path, {cache: "no-store", signal: AbortSignal.timeout(1800)});
+      return response.ok ? await response.json() : null;
+    } catch { return null; }
+  };
 
   const onMessage = (event) => {
     const data = unityScore(event, location.origin, unity.contentWindow);
@@ -82,7 +95,8 @@ export async function startLab() {
   window.addEventListener("message", onMessage);
   let polls = 0;
   const poll = async () => {
-    if (polls++ % 8 === 0 && !await checkAccess()) {
+    const checkSession = polls++ % 8 === 0;
+    if (checkSession && !await checkAccess()) {
       window.removeEventListener("message", onMessage);
       for (const key of Object.keys(paths)) {
         find(key + "-frame").replaceChildren();
@@ -92,6 +106,7 @@ export async function startLab() {
       find("program-mode").textContent = "Luyện tập offline";
       for (const id of ["unity-placeholder", "camera-placeholder"]) find(id).hidden = false;
       for (const id of ["unity-score", "lms-status"]) find(id).hidden = true;
+      gatewayStatus.hidden = true;
       find("camera-status").textContent = "Chưa kết nối";
       renderTelemetry(null);
       return;
@@ -100,6 +115,11 @@ export async function startLab() {
       const response = await fetch("/rs485/telemetry", {cache: "no-store", signal: AbortSignal.timeout(2200)});
       renderTelemetry(response.ok ? await response.json() : null);
     } catch { renderTelemetry(null); }
+    if (checkSession) {
+      const [health, mode] = await Promise.all([readStatus("/rs485/health"), readStatus("/gateway_status/mode.json")]);
+      const label = health ? "Gateway phản hồi" : "Chưa đọc được Gateway";
+      gatewayStatus.textContent = label + (typeof mode?.mode === "string" ? " · COM3 " + mode.mode.slice(0, 24) : "");
+    }
     setTimeout(poll, 750);
   };
   void poll();

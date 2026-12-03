@@ -63,7 +63,7 @@ export const lessons = [
     id: "T01", title: "Hai test tổng hợp", demo: "one", reference: "Bộ chấm Unity Bài 2",
     understand: "Giữ một chương trình, đổi giá trị đặt và quan sát phản hồi riêng cho hai bài test.",
     example: "Test 1 quay thuận một vòng ở 10 RPM. Lệnh tương ứng 833 Hz và 5.000 xung.",
-    work: "Trong ca được phép, xác nhận dữ liệu mới và motor dừng trước khi lấy mốc chấm. Test 2 dùng 5 RPM và 2.500 xung mỗi pha. Chờ Unity ghi nhận pha A thuận 180°, rồi chạy pha B ngược 180°. Giữ nguyên mốc encoder qua hai pha.",
+    work: "Trong ca được phép, xác nhận dữ liệu mới và motor dừng trước khi lấy mốc chấm. Test 2 dùng 5 RPM, 416 Hz và 2.500 xung mỗi pha. Chờ Unity ghi nhận pha A thuận 180°, rồi chạy pha B ngược 180°. Giữ nguyên mốc encoder, không reset giữa hai pha. Kiểm tra lại chế độ vòng/góc nếu cần vì MAIN reset M6/M7 khi hoàn thành.",
     check: "Đọc kết quả trên Unity. Test 1 xem chiều, RPM phản hồi và chênh encoder. Test 2 xem từng pha và độ lệch cuối so với mốc đầu. Phần luyện online dùng ca và quy trình của trạm.",
     rungs: ["Test 1  · Thuận 1 vòng · 10 RPM", "Test 2  · Thuận 180°, rồi ngược 180° · 5 RPM mỗi pha"],
     focus: "Vì sao Test 2 về gần mốc đầu nhưng vẫn có thể chưa đạt?",
