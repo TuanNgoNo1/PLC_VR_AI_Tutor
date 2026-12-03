@@ -7,7 +7,7 @@ Chờ chủ máy đồng ý mở đường hầm và cung cấp địa chỉ ema
 Chạy origin giới hạn, ví dụ sau khi kiểm tra cổng 8010 trống:
 
 ```powershell
-.\START_BAI2.ps1 -Preview -Port 8010 -NoBrowser
+.\START_BAI2.bat --preview --port 8010 --no-browser
 ```
 
 Sau khi có quyền, chạy `cloudflared tunnel --url http://127.0.0.1:8010 --allowed-mail <email-thanh-vien>` với cờ lặp cho danh sách. Từ trình duyệt khác, kiểm tra người được phép nhận OTP, người khác bị từ chối, `/tutor/` hoạt động và `/docs`, `/api/v1/chat`, `/rs485/telemetry`, `/cam1/` không mở qua origin thử. Không trỏ tunnel vào cổng 8000 hoặc origin toàn bộ FastAPI. Dừng cloudflared sau buổi thử.

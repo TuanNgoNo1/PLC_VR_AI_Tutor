@@ -1,12 +1,12 @@
 # Chạy Tutor Bài 2
 
-Mở PowerShell trong repo `PLC_AI_TUTOR`.
+Mở `START_BAI2.bat` trong repo `PLC_AI_TUTOR`, hoặc chạy từ terminal.
 
 ```powershell
-.\START_BAI2.ps1
+.\START_BAI2.bat
 ```
 
-Trang mở tại `http://127.0.0.1:8000/tutor/`. Script kiểm tra cổng, thư viện, cấu hình và health. Dùng `-Port 8010` nếu cần cổng khác hoặc `-NoBrowser` khi chạy kiểm tra. Dừng phiên do script khởi chạy bằng Ctrl+C.
+Trang mở tại `http://127.0.0.1:8000/tutor/`. Script kiểm tra cổng, thư viện, cấu hình và health. Dùng `--port 8010` nếu cần cổng khác hoặc `--no-browser` khi chạy kiểm tra. Dừng phiên do script khởi chạy bằng Ctrl+C.
 
 ### Máy mới
 
