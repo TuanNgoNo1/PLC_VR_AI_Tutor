@@ -10,7 +10,7 @@ Ta muốn động cơ quay **5 vòng mỗi phút**. Trong bài này, một vòng
 
 ### Bước 2 · Xem chương trình làm phép tính
 
-Mở bản sao offline của `Bai2_RS485_TX.gxw` và xem `MAIN`, hoặc đọc bản in mapping trang PDF 4–5. Dùng [file mẫu ba lệnh](../examples/bai2/tinh_toc_do.mnemonic.txt) để tìm đúng đoạn. Mỗi địa chỉ bắt đầu bằng D trong bảng là vị trí chứa một giá trị trong PLC.
+Mở bản sao offline của `Bai2_RS485_TX.gxw` và xem `MAIN`, hoặc đọc bản in mapping mới tại trang PDF 10 và 12. Dùng [file mẫu ba lệnh](../examples/bai2/tinh_toc_do.mnemonic.txt) để tìm đúng đoạn. Mỗi địa chỉ bắt đầu bằng D trong bảng là vị trí chứa một giá trị trong PLC.
 
 | Việc chương trình làm | Lệnh trong MAIN |
 | --- | --- |
@@ -31,9 +31,9 @@ Giá trị trong bảng là kết quả tính theo chương trình. Có thể ho
 
 ## Phần hỏi AI
 
-Khi triển khai lên Web, nút **Hỏi AI về bước này** gửi `lesson_id=bai2`, `module_id=ladder_toc_do`, `step_id=doi_chieu_d100` và đoạn lệnh người học đang xem trong `selected_text`.
+Trên Web, hai nút hỗ trợ chuẩn bị câu hỏi theo mô-đun. Khi gửi, Web truyền `lesson_id=bai2`, `module_id=P02`, `step_id=P02_review` và đoạn lệnh người học đang xem trong `selected_text`.
 
 - **Giải thích dễ hiểu.** “Em tính ra 416,67, vì sao chương trình ghi 416?” AI giải thích thương nguyên trong trường hợp số dương, kèm nguồn.
 - **Giúp em kiểm tra.** “Tại sao D100 của em bằng 0?” AI hỏi giá trị người học đang thấy ở D146 và D128, rồi gợi ý kiểm tra một bước phù hợp. Giá trị trạm cần được cung cấp trước khi kết luận.
 
-Nguồn đối chiếu nằm trong `MappingCodeLadder_Bai2_8trang.pdf`, trang PDF 4–5 và mục [B2-UNIT-001](../kb/bai2/quy-doi.md) trong KB.
+Nguồn đối chiếu nằm trong `MappingCodeLadder_Bai2_2026-11-18_FULL (1).pdf`, trang PDF 10 và 12 và mục [B2-UNIT-001](../kb/bai2/quy-doi.md) trong KB.

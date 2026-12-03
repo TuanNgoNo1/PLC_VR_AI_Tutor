@@ -1,5 +1,7 @@
 # PLC AI Tutor — Backend chung
 
+Web Bài 2 V3 dùng `/tutor/`, với bài học, hỏi đáp theo mô-đun và mic. Xem [cách khởi chạy](README_START.md) và [tài liệu triển khai](DEPLOY_SERVER.md). API gốc của Unity Bài 1 tiếp tục dùng `/api/v1/`.
+
 FastAPI dùng chung cho Unity VR Bài 1 và Web Bài 2 theo [Contract v2.1](contract/CONTRACT.md). Mặc định server chạy Mock, nên Lương (TV2) và Đạt (TV3) có thể thử tích hợp độc lập, không cần API key. Tuấn có thể bật Real trên bản local để thử BM25 và Gemini. Unity, WebGL và gateway PLC/RS-485 hiện có được giữ riêng.
 
 ## Chạy trên Windows
@@ -22,7 +24,7 @@ Giữ cửa sổ PowerShell mở khi thử API. Dừng bằng `Ctrl+C`.
 ## Bật Real trên máy Tuấn
 
 1. Sao chép `.env.example` thành `.env` nếu chưa có. Đặt `AI_MODE=real`, giữ `RETRIEVAL_MODE=bm25` và lưu key của Tuấn vào `GEMINI_API_KEY`. Giữ `.env` cục bộ trên máy chạy backend. Có thể tạo key theo [tài liệu Google](https://aistudio.google.com/docs/api-key).
-2. Khởi động lại backend. Mặc định chat và audio dùng `gemini-3.8-flash`. Có thể đặt `GEMINI_CHAT_MODEL` và `GEMINI_AUDIO_MODEL` theo các model có quyền sử dụng trong project Google. Xem model mặc định trong [tài liệu Google](https://aistudio.google.com/docs/models/gemini-3.8-flash).
+2. Khởi động lại backend. File cấu hình mẫu chọn `gemini-3.5-flash-lite` cho chat và audio. Có thể đặt `GEMINI_CHAT_MODEL` và `GEMINI_AUDIO_MODEL` theo các model có quyền sử dụng trong project Google. Xem [tài liệu Google](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite).
 3. Kiểm tra `/health` hiện Real và BM25. Sau đó gửi câu thật để xác nhận key, model và quota. Ví dụ hỏi “Servo driver nhận tín hiệu gì?” với `bai1` và “speedRpm khác setSpeedRpm thế nào?” với `bai2`. Thử thêm WAV có tiếng Việt rõ ở `/api/v1/transcribe`. `/health` kiểm tra cấu hình cục bộ, còn các request thực tế kiểm tra truy cập Gemini.
 4. Đặt lại `AI_MODE=mock` hoặc chạy bản P1 riêng để tiếp tục thử client bất cứ lúc nào.
 

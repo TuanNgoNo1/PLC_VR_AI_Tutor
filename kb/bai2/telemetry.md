@@ -1,11 +1,11 @@
 # Dữ liệu phản hồi Bài 2
 
 ## B2-TEL-001 — Phân biệt tốc độ đặt và tốc độ phản hồi
-Nguồn: Digital-Twin-BaiTH2, gateway/modbus_rtu_gateway/ModbusRtuGateway.cs, hàm Telemetry.
+Nguồn: SERVER_HANDOFF_BAI2.md, §7, bảng contract telemetry Server; Digital-Twin-BaiTH2, gateway/modbus_rtu_gateway/ModbusRtuGateway.cs, hàm Telemetry dùng cho gateway tham chiếu.
 Trạng thái: verified
 Từ khóa: telemetry, speedRpm, setSpeedRpm, pulseFrequency, RPM, tốc độ
 Nội dung:
-Gateway RS-485 của Bài 2 gửi speedRpm là tốc độ phản hồi đã quy đổi, setSpeedRpm là tốc độ đặt đã quy đổi và pulseFrequency là tần số xung. Khi motor dừng, tốc độ phản hồi có thể bằng 0 dù tốc độ đặt vẫn khác 0. Muốn mô tả trạng thái thực tế, cần có dữ liệu của phiên đang hỏi.
+Trên gateway Server COM5 compact, speedRpm là tốc độ phản hồi ước tính từ encoder và setSpeedRpm là RPM đặt từ D146. pulseFrequency ở payload compact quy đổi từ phản hồi, không đọc trực tiếp D100; D100 là tần số lệnh. Gateway Modbus tham chiếu trong repo có đường đọc khác. Khi motor dừng, tốc độ phản hồi có thể bằng 0 dù tốc độ đặt vẫn khác 0. Cần mẫu mới của phiên để kết luận trạng thái trạm.
 
 ## B2-TEL-002 — Số vòng và góc từ phản hồi encoder
 Nguồn: Digital-Twin-BaiTH2, gateway/modbus_rtu_gateway/ModbusRtuGateway.cs, hằng EncoderPulsesPerRevolution và hàm Telemetry.

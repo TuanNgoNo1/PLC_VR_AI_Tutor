@@ -29,7 +29,12 @@ def answer_chat(
 
     reply = client.generate(
         client.chat_model,
-        SYSTEM,
+        SYSTEM + (
+            " Với Bài 2, trả lời trực tiếp bằng một câu đơn giản, rồi giải thích và đưa một ví dụ hoặc bước kiểm tra. "
+            "Nếu câu hỏi xin gợi ý, cho một gợi ý để người học tự thử; giải thích đáp án khi được hỏi rõ. "
+            "Chỉ phân tích số liệu người học cung cấp. Không tự đọc màn hình GX Works2 hoặc khẳng định kết quả test."
+            if request.lesson_id == "bai2" else ""
+        ),
         [{"text": json.dumps({
             "lesson_id": request.lesson_id,
             "question": request.question,

@@ -9,15 +9,17 @@ from typing import Annotated
 from uuid import uuid4
 
 from dotenv import load_dotenv
-from fastapi import Body, FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Body, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
 from .gemini import Gemini
 from .real_tutor import answer_chat
 from .retrieval import build_indexes
+from .tutor_access import check_tutor_request
 
 from .schemas import (
     ChatRequest,
@@ -93,7 +95,12 @@ async def invalid_request(_request: Request, _exc: RequestValidationError) -> JS
     return JSONResponse(status_code=422, content={"detail": "Dữ liệu gửi lên không hợp lệ."})
 
 
+app.mount("/tutor/assets", StaticFiles(directory=ROOT / "web" / "assets"), name="tutor-assets")
+tutor_api = APIRouter(prefix="/tutor-api", include_in_schema=False)
+
+
 @app.get("/tutor", include_in_schema=False)
+@app.get("/tutor/", include_in_schema=False)
 async def web_tutor() -> FileResponse:
     return FileResponse(ROOT / "web" / "index.html")
 
@@ -242,3 +249,37 @@ def transcribe(
             "request_id=%s mode=real endpoint=transcribe latency_ms=%.0f",
             request_id, (perf_counter() - start) * 1000,
         )
+
+
+@tutor_api.get("/health")
+async def tutor_health() -> HealthResponse:
+    return await health()
+
+
+@tutor_api.get("/v1/lab-access")
+async def lab_access() -> JSONResponse:
+    # Enable only after the host provides a server-verified, per-session entitlement.
+    return JSONResponse({"authorized": False}, headers={"Cache-Control": "no-store"})
+
+
+@tutor_api.post("/v1/chat", max_body_size=16_384)
+async def tutor_chat(request: Request, payload: ChatRequest) -> ChatResponse:
+    if payload.lesson_id != "bai2":
+        raise HTTPException(403, "Web Tutor chỉ phục vụ Bài 2.")
+    check_tutor_request(request)
+    return await chat(payload)
+
+
+@tutor_api.post(
+    "/v1/transcribe",
+    max_body_size=MAX_AUDIO_BYTES + MULTIPART_OVERHEAD_BYTES,
+    form_limits={"max_files": 1, "max_fields": 0},
+)
+def tutor_transcribe(
+    request: Request, audio: Annotated[UploadFile, File()],
+) -> TranscribeResponse:
+    check_tutor_request(request)
+    return transcribe(audio)
+
+
+app.include_router(tutor_api)

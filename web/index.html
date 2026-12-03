@@ -1,69 +1,85 @@
 <!doctype html>
 <html lang="vi">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI Tutor · Bài 2</title>
-<style>
-  body { margin: 2rem auto; padding: 0 1rem; max-width: 44rem; font: 1rem/1.5 system-ui; }
-  form, label { display: grid; gap: .5rem; }
-  input, textarea, button { font: inherit; padding: .45rem; }
-  button { width: fit-content; }
-  article { border-top: 1px solid #bbb; padding-block: .75rem; white-space: pre-wrap; }
-</style>
-<main>
-  <h1>AI Tutor · Bài 2</h1>
-  <form>
-    <label>Câu hỏi <textarea name="question" rows="3" required></textarea></label>
-    <details>
-      <summary>Ngữ cảnh bài học</summary>
-      <label>Module <input name="module_id"></label>
-      <label>Bước <input name="step_id"></label>
-      <label>Đoạn đang chọn <textarea name="selected_text" rows="2"></textarea></label>
-    </details>
-    <button>Gửi câu hỏi</button>
-  </form>
-  <p id="status" role="status"></p>
-  <section aria-label="Hội thoại" aria-live="polite"></section>
-</main>
-<script>
-  const form = document.querySelector("form");
-  const button = form.querySelector("button");
-  const status = document.querySelector("#status");
-  const conversation = document.querySelector("section");
-  const sessionId = globalThis.crypto?.randomUUID?.() ?? `web-${Date.now()}-${Math.random()}`;
-
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const data = new FormData(form);
-    const question = data.get("question").trim();
-    if (!question) return;
-    const context = Object.fromEntries(
-      ["module_id", "step_id", "selected_text"].map((field) => [field, data.get(field).trim() || null])
-    );
-    button.disabled = true;
-    status.textContent = "Đang xử lý câu hỏi…";
-    try {
-      const response = await fetch("/api/v1/chat", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({lesson_id: "bai2", session_id: sessionId, question, context}),
-        signal: AbortSignal.timeout(50000)
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.detail);
-      const turn = document.createElement("article");
-      const sources = result.sources.map((source) => `${source.title} — ${source.reference}`);
-      turn.textContent = [question, result.answer, ...sources].join("\n");
-      conversation.append(turn);
-      status.textContent = result.mode === "mock" ? "Chế độ Mock" : "Chế độ Real";
-      if (form.elements.question.value.trim() === question) form.elements.question.value = "";
-    } catch (error) {
-      status.textContent = error.name === "TimeoutError"
-        ? "Yêu cầu quá thời gian. Bạn có thể gửi lại."
-        : `${error.message || "Không gửi được câu hỏi."} Bạn có thể gửi lại.`;
-    } finally {
-      button.disabled = false;
-    }
-  });
-</script>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bài thực hành 2 · P-DTwin</title>
+  <link rel="stylesheet" href="/tutor/assets/tutor.css">
+  <script type="module" src="/tutor/assets/tutor.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><b>P-DTwin</b><span>Phòng thực hành</span></div>
+    <div class="top-title"><h1>Bài thực hành 2</h1><p>Lập trình điều khiển Servo</p></div>
+    <div class="top-status">
+      <span id="ai-status" class="pill" role="status">Đang kiểm tra AI</span>
+      <span id="lab-status" class="pill">Tutor Mode · Chưa kết nối trạm</span>
+      <button id="reset-layout" type="button">Khôi phục bố cục</button>
+    </div>
+  </header>
+  <main class="workspace" id="workspace">
+    <div class="stack left" id="lesson-stack">
+      <section class="panel" aria-labelledby="lesson-title">
+        <header class="panel-head"><h2 id="lesson-title">Bài học</h2><span id="progress">0 / 6 nhiệm vụ</span></header>
+        <div class="padded scroll">
+          <label class="label" for="lesson-picker">Mô-đun đang học</label>
+          <select id="lesson-picker"></select>
+          <article id="lesson-content"></article>
+        </div>
+        <div class="row lesson-actions">
+          <button id="explain" type="button">Giải thích dễ hiểu</button>
+          <button id="help" type="button">Giúp em kiểm tra</button>
+        </div>
+      </section>
+      <div class="splitter" tabindex="0" role="separator" aria-orientation="horizontal" aria-label="Đổi chiều cao Bài học và AI Tutor" data-resize="lesson"></div>
+      <section class="panel" aria-labelledby="chat-title">
+        <header class="panel-head"><h2 id="chat-title">AI Tutor</h2><span id="chat-context"></span></header>
+        <div class="scroll padded messages" id="chat-log" role="log" aria-label="Hội thoại">
+          <p id="chat-empty">Hỏi về bước đang học hoặc gửi một câu hỏi bằng giọng nói.</p>
+        </div>
+        <form class="composer" id="chat-form">
+          <p id="chat-status" role="status"></p>
+          <label class="sr-only" for="question">Câu hỏi cho AI Tutor</label>
+          <textarea id="question" rows="2" maxlength="1000" placeholder="Nhập câu hỏi về bài đang học" required></textarea>
+          <div class="row">
+            <button id="record" type="button" aria-pressed="false">Thu âm</button>
+            <button id="send" class="primary" type="submit">Gửi câu hỏi</button>
+          </div>
+        </form>
+      </section>
+    </div>
+    <div class="splitter" tabindex="0" role="separator" aria-orientation="vertical" aria-label="Đổi chiều rộng cột bài học" data-resize="left"></div>
+    <section class="panel" aria-labelledby="program-title">
+      <header class="panel-head"><h2 id="program-title">GX Works2</h2><span id="program-mode">Luyện tập offline</span></header>
+      <div id="gx-frame" class="frame-host" hidden></div>
+      <div id="work-area" class="scroll padded work">
+        <div class="program-label"><b>MAIN</b><span id="program-reference"></span></div>
+        <div id="illustration" class="illustration"></div>
+        <div id="program" aria-label="Đoạn minh họa Ladder"></div>
+        <div id="practice"></div>
+      </div>
+    </section>
+    <div class="splitter" tabindex="0" role="separator" aria-orientation="vertical" aria-label="Đổi chiều rộng cột giám sát" data-resize="right"></div>
+    <div class="stack right" id="monitor-stack">
+      <section class="panel" aria-labelledby="unity-title">
+        <header class="panel-head"><h2 id="unity-title">Unity và telemetry</h2><span id="unity-status">Chưa kết nối</span></header>
+        <div id="unity-frame" class="frame-host" hidden></div>
+        <div id="unity-placeholder" class="placeholder"><b>Trạm chưa được kết nối</b><p>Unity và dữ liệu phản hồi xuất hiện khi phiên Lab được cấp quyền.</p></div>
+        <dl class="metrics">
+          <div><dt>Tốc độ đặt</dt><dd id="set-rpm">—</dd></div>
+          <div><dt>RPM phản hồi</dt><dd id="actual-rpm">—</dd></div>
+          <div><dt>Encoder</dt><dd id="encoder">—</dd></div>
+        </dl>
+        <p id="unity-score" class="lab-detail" hidden></p>
+        <p id="lms-status" class="lab-detail" hidden>Lưu điểm LMS do trang P-DTwin của ca thực hành xử lý.</p>
+      </section>
+      <div class="splitter" tabindex="0" role="separator" aria-orientation="horizontal" aria-label="Đổi chiều cao Unity và Camera" data-resize="monitor"></div>
+      <section class="panel" aria-labelledby="camera-title">
+        <header class="panel-head"><h2 id="camera-title">Camera</h2><span id="camera-status">Chưa kết nối</span></header>
+        <div id="camera-frame" class="frame-host" hidden></div>
+        <div id="camera-placeholder" class="placeholder"><b>Chưa có hình từ trạm</b><p>Camera chỉ dùng trong Lab Mode của ca thực hành.</p></div>
+      </section>
+    </div>
+  </main>
+</body>
 </html>

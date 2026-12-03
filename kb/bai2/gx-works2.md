@@ -8,7 +8,7 @@ Nội dung:
 Trong Navigation, mở POU → Program → MAIN để xem Ladder, và mở Global Device Comment để đối chiếu tên, địa chỉ và ý nghĩa thiết bị. F2 chuyển sang Write Mode khi được phép sửa bản thực hành. Compile → Build hoặc F4 biên dịch phiên bản đang mở; đọc lỗi trong cửa sổ Output. Khi có kết nối online với trạm thực hành, F3 vào Monitor Mode để quan sát tiếp điểm, cuộn dây, giá trị bit và thanh ghi. Build kiểm tra chương trình trên máy; Monitor quan sát trạng thái trạm đang kết nối.
 
 ## B2-GX-002 — Địa chỉ đặt và địa chỉ trung gian trong bản in MAIN
-Nguồn: MappingCodeLadder_Bai2_8trang.pdf, trang PDF 3–5, MAIN, các cụm bắt đầu ở step 0, 29 và trước step 171.
+Nguồn: MappingCodeLadder_Bai2_2026-11-18_FULL (1).pdf, trang PDF 8–12, MAIN step 3, 30, 39, 111, 121, 128, 143, 151 và 158.
 Trạng thái: verified
 Từ khóa: D100, D104, D110, D128, D146, thanh ghi, địa chỉ, tốc độ đặt, MAIN, Device Comment, mâu thuẫn
 Nội dung:
