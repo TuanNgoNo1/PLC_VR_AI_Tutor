@@ -25,6 +25,8 @@ Khi luyện, tái sử dụng nhóm quy đổi tốc độ, hướng và phát x
 
 ## 2–3. Tính tốc độ, số vòng và góc
 
+Nếu mới làm quen với Ladder, bắt đầu bằng [mô-đun mẫu tính tốc độ](bai2-mau-ladder-toc-do.md), có file trích lệnh và hai ca tự kiểm tra.
+
 **Mục tiêu.** Phân biệt tần số xung với số xung mục tiêu và nhận biết các thanh ghi đặt trong bản in.
 
 1. Trên trang PDF 4–5 của bản mapping, lần theo `D146 → D150 → D128 → D100`. Tính tay `RPM × 5000 / 60` rồi so thương nguyên 833 và 416 Hz cho hai mức 10 và 5 RPM.
