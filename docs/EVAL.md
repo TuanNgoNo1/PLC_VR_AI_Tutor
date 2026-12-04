@@ -4,7 +4,7 @@ Sinh tự động bởi `tools/eval_retrieval.py`, không gọi Gemini. Đo vi�
 
 | Bài | Số câu | Top-1 | Top-5 | Lẫn nguồn bài kia |
 | --- | --- | --- | --- | --- |
-| bai1 | 3 | 3/3 (100%) | 3/3 (100%) | 0 |
+| bai1 | 15 | 13/15 (87%) | 15/15 (100%) | 0 |
 | bai2 | 21 | 17/21 (81%) | 21/21 (100%) | 0 |
 
 | Bài | Câu hỏi | Kỳ vọng | Top-5 trả về | Top-1 | Top-5 | Lẫn |
@@ -30,6 +30,18 @@ Sinh tự động bởi `tools/eval_retrieval.py`, không gọi Gemini. Đo vi�
 | bai2 | PLC, driver, motor và encoder liên hệ với nhau thế nào? | B2-LAD-005 | B2-LAD-005, B2-TEL-001, B2-TEL-003, B2-UNIT-001, B2-LAD-004 | ✓ | ✓ |  |
 | bai2 | Reset dữ liệu encoder khác với dừng động cơ thế nào? | B2-LAD-004 | B2-LAD-004, B2-LAD-002, B2-TEL-003, SH-ENC-001, B2-TEL-001 | ✓ | ✓ |  |
 | bai2 | Số vòng và góc hiển thị được tính từ đâu? | B2-TEL-002 | B2-TEL-002, B2-UNIT-002, B2-GX-002, B2-TEL-003, B2-TEST-001 | ✓ | ✓ |  |
-| bai1 | Servo driver nhận tín hiệu gì từ PLC? | B1-SERVO-001 | B1-SERVO-001, SH-ENC-001 | ✓ | ✓ |  |
-| bai1 | Thiết bị này dùng để làm gì? | SH-ENC-001 | SH-ENC-001, B1-SERVO-001 | ✓ | ✓ |  |
-| bai1 | Encoder có chức năng gì? | SH-ENC-001 | SH-ENC-001, B1-SERVO-001 | ✓ | ✓ |  |
+| bai1 | Servo driver nhận tín hiệu gì từ PLC? | B1-SERVO-001 | B1-SERVO-001, SH-PLC-01, SH-SERVO-01, SH-MOTOR-01, B1-PLC-IO | ✓ | ✓ |  |
+| bai1 | Thiết bị này dùng để làm gì? | SH-ENC-001 | SH-ENC-001, B1-WIRE-15, B1-TEST-04, B1-WIRE-03, B1-PLC-IO | ✓ | ✓ |  |
+| bai1 | Encoder có chức năng gì? | SH-ENC-001 | SH-PLC-01, SH-MOTOR-01, B1-HMI-02, SH-ENC-01, SH-ENC-001 |  | ✓ |  |
+| bai1 | PLC và driver có vai trò gì khác nhau? | SH-PLC-01 | SH-PLC-01, B1-SERVO-001, SH-SERVO-01, B1-PLC-IO, SH-ENC-001 | ✓ | ✓ |  |
+| bai1 | Servo dùng Pulse/Direction để làm gì? | SH-SERVO-01 | SH-SERVO-01, B1-SERVO-001, SH-MOTOR-01, B1-WIRE-03, B1-TEST-04 | ✓ | ✓ |  |
+| bai1 | Encoder phản hồi gì và kênh A B có tác dụng gì? | SH-ENC-01 | SH-ENC-01, SH-ENC-001, B1-WIRE-15, B1-SERVO-001, B1-TEST-04 | ✓ | ✓ |  |
+| bai1 | Trong bài lab 1250 count là bao nhiêu độ? | SH-ENC-02 | SH-ENC-02, B1-TEST-01, B1-TEST-03, B1-HMI-02, B1-WIRE-03 | ✓ | ✓ |  |
+| bai1 | Bài 1 gồm các bước thao tác nào? | B1-VR-01 | B1-VR-01, B1-WIRE-01, B1-WIRE-03, B1-HMI-02, B1-WIRE-15 | ✓ | ✓ |  |
+| bai1 | Lỡ chọn nhầm socket đầu thì hủy như thế nào? | B1-WIRE-01 | B1-WIRE-01, B1-WIRE-03, B1-WIRE-02, B1-TEST-04, B1-HMI-01 | ✓ | ✓ |  |
+| bai1 | Vì sao có dây hiển thị nhưng kết quả bước chưa đạt? | B1-WIRE-02 | B1-WIRE-02, B1-TEST-01, B1-WIRE-03, B1-WIRE-01, B1-TEST-02 | ✓ | ✓ |  |
+| bai1 | Tại sao bấm START trên HMI mà chưa chạy? | B1-HMI-01 | B1-HMI-01, SH-ENC-001, B1-WIRE-03, B1-TEST-02, B1-WIRE-02 | ✓ | ✓ |  |
+| bai1 | RST và reset dữ liệu HMI khác nhau gì? | B1-HMI-02 | B1-HMI-02, SH-ENC-02, B1-TEST-03, B1-TEST-02, B1-TEST-04 | ✓ | ✓ |  |
+| bai1 | Nên kiểm tra từ đâu khi hai test không đạt? | B1-TEST-01 | B1-TEST-01, SH-MOTOR-01, B1-TEST-03, B1-WIRE-01, B1-VR-01 | ✓ | ✓ |  |
+| bai1 | Thiết bị này dùng để làm gì? | SH-PLC-01 | B1-PLC-IO, B1-WIRE-15, SH-ENC-001, SH-PLC-01, B1-WIRE-03 |  | ✓ |  |
+| bai1 | Liệt kê 15 cặp dây cần nối | B1-WIRE-15 | B1-WIRE-15, B1-VR-01, B1-WIRE-02, B1-WIRE-01, B1-WIRE-03 | ✓ | ✓ |  |

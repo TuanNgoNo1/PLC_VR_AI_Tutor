@@ -6,6 +6,8 @@ LessonId = Literal["bai1", "bai2"]
 Mode = Literal["mock", "real"]
 RetrievalMode = Literal["bm25", "vector", "hybrid"]
 NonBlankText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+SessionId = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=128)]
+Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1200)]
 
 
 class ChatContext(BaseModel):
@@ -18,8 +20,8 @@ class ChatContext(BaseModel):
 
 class ChatRequest(BaseModel):
     lesson_id: LessonId
-    session_id: NonBlankText
-    question: NonBlankText
+    session_id: SessionId
+    question: Question
     context: ChatContext | None = None
 
 
