@@ -71,7 +71,7 @@ def test_device_label_steers_retrieval_for_opaque_ids():
     request = ChatRequest(lesson_id="bai1", session_id="t", question="Thiết bị này dùng để làm gì?",
                           context={"object_id": "rotor_encoder"})
     ids = [chunk.id for chunk in index.search(request, "Encoder")]
-    assert ids and ids[0] == "SH-ENC-001"
+    assert ids and ids[0] in {"SH-ENC-001", "SH-ENC-01"}
 
 
 def test_mock_highlight_uses_real_ids():

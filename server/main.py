@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
 from .gemini import Gemini
+from .bai1_rules import before_retrieval, wiring_table
 from .real_tutor import answer_chat
 from .retrieval import build_indexes
 from .tutor_access import check_tutor_request
@@ -154,12 +155,16 @@ async def chat(
     session = (request.lesson_id, request.session_id)
     if MODE == "real":
         client = require_gemini()
+        if request.lesson_id == "bai1" and (early := before_retrieval(request)) is not None:
+            return early
         request_id, start = uuid4().hex, perf_counter()
         # Scene IDs such as "PC3" carry no meaning for BM25; add the device label as context.
         label = ""
         if request.lesson_id == "bai1" and request.context and request.context.object_id:
             label = SCENE_OBJECT_LABELS.get(request.context.object_id, "")
         chunks = indexes[request.lesson_id].search(request, label)
+        if request.lesson_id == "bai1" and (table := wiring_table(request, chunks)) is not None:
+            return table
         try:
             result = await run_in_threadpool(
                 answer_chat, client, request, list(app.state.history.get(session, [])),

@@ -22,3 +22,15 @@
 {"lesson_id": "bai1", "question": "Servo driver nhận tín hiệu gì từ PLC?", "expected": "B1-SERVO-001"}
 {"lesson_id": "bai1", "question": "Thiết bị này dùng để làm gì?", "expected": "SH-ENC-001", "object_id": "rotor_encoder"}
 {"lesson_id": "bai1", "question": "Encoder có chức năng gì?", "expected": "SH-ENC-001"}
+{"lesson_id": "bai1", "question": "PLC và driver có vai trò gì khác nhau?", "expected": "SH-PLC-01"}
+{"lesson_id": "bai1", "question": "Servo dùng Pulse/Direction để làm gì?", "expected": "SH-SERVO-01"}
+{"lesson_id": "bai1", "question": "Encoder phản hồi gì và kênh A B có tác dụng gì?", "expected": "SH-ENC-01"}
+{"lesson_id": "bai1", "question": "Trong bài lab 1250 count là bao nhiêu độ?", "expected": "SH-ENC-02"}
+{"lesson_id": "bai1", "question": "Bài 1 gồm các bước thao tác nào?", "expected": "B1-VR-01"}
+{"lesson_id": "bai1", "question": "Lỡ chọn nhầm socket đầu thì hủy như thế nào?", "expected": "B1-WIRE-01"}
+{"lesson_id": "bai1", "question": "Vì sao có dây hiển thị nhưng kết quả bước chưa đạt?", "expected": "B1-WIRE-02"}
+{"lesson_id": "bai1", "question": "Tại sao bấm START trên HMI mà chưa chạy?", "expected": "B1-HMI-01"}
+{"lesson_id": "bai1", "question": "RST và reset dữ liệu HMI khác nhau gì?", "expected": "B1-HMI-02"}
+{"lesson_id": "bai1", "question": "Nên kiểm tra từ đâu khi hai test không đạt?", "expected": "B1-TEST-01"}
+{"lesson_id": "bai1", "question": "Thiết bị này dùng để làm gì?", "expected": "SH-PLC-01", "object_id": "PC3"}
+{"lesson_id": "bai1", "question": "Liệt kê 15 cặp dây cần nối", "expected": "B1-WIRE-15"}
