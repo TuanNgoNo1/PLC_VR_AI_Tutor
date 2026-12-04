@@ -53,6 +53,20 @@ function renderTelemetry(frame) {
   find("encoder").textContent = live ? String(frame.encoderCount) : "—";
 }
 
+function showLab(isLab) {
+  document.body.classList.toggle("lab-mode", isLab);
+  find("editor-title").textContent = isLab ? "GX Works2" : "Ladder · luyện tập offline";
+  find("simulation-title").textContent = isLab ? "Unity và telemetry" : "Mô phỏng học tập";
+  find("reference-title").textContent = isLab ? "Camera" : "Bảng tra địa chỉ";
+  find("reference-icon").setAttribute("href", isLab ? "#i-camera" : "#i-bookmark");
+  for (const id of ["unity-placeholder", "camera-placeholder"]) find(id).hidden = isLab;
+  for (const element of document.querySelectorAll(".lab-only")) element.hidden = !isLab;
+  if (!isLab) {
+    find("unity-status").textContent = "Mô phỏng – không phải dữ liệu trạm";
+    document.dispatchEvent(new Event("tutor:lab-closed"));
+  }
+}
+
 export async function startLab() {
   const checkAccess = async () => {
     try {
@@ -64,7 +78,8 @@ export async function startLab() {
 
   find("lab-status").textContent = "Lab Mode · Phiên được cấp quyền";
   find("program-mode").textContent = "Phiên GX Works2";
-  for (const id of ["unity-placeholder", "camera-placeholder"]) find(id).hidden = true;
+  showLab(true);
+  document.dispatchEvent(new Event("tutor:lab-opened"));
   const gx = mount("gx");
   const gxLink = document.createElement("a");
   gxLink.href = gx.getAttribute("src");
@@ -104,11 +119,11 @@ export async function startLab() {
       }
       find("lab-status").textContent = "Tutor Mode · Phiên Lab đã đóng";
       find("program-mode").textContent = "Luyện tập offline";
-      for (const id of ["unity-placeholder", "camera-placeholder"]) find(id).hidden = false;
       for (const id of ["unity-score", "lms-status"]) find(id).hidden = true;
       gatewayStatus.hidden = true;
       find("camera-status").textContent = "Chưa kết nối";
       renderTelemetry(null);
+      showLab(false);
       return;
     }
     try {
