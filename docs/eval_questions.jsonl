@@ -1,0 +1,24 @@
+{"lesson_id": "bai2", "question": "Tiếp điểm thường mở và cuộn dây OUT làm gì trong Ladder?", "expected": "B2-LAD-001"}
+{"lesson_id": "bai2", "question": "Trong GX Works2, làm sao mở MAIN, biên dịch và chuyển sang giám sát?", "expected": "B2-GX-001"}
+{"lesson_id": "bai2", "question": "MAIN dùng M1, M11 và M8029 để bắt đầu, giữ và kết thúc phát xung thế nào?", "expected": "B2-LAD-002"}
+{"lesson_id": "bai2", "question": "Hai nhánh chọn chiều thuận và ngược dùng SET/RST Y001 ra sao?", "expected": "B2-LAD-003"}
+{"lesson_id": "bai2", "question": "Tại sao 10 RPM tương đương khoảng 833 Hz trong bài?", "expected": "B2-UNIT-001"}
+{"lesson_id": "bai2", "question": "Với cấu hình của bài, một vòng và nửa vòng cần bao nhiêu xung?", "expected": "B2-UNIT-002"}
+{"lesson_id": "bai2", "question": "speedRpm khác setSpeedRpm thế nào?", "expected": "B2-TEL-001"}
+{"lesson_id": "bai2", "question": "Unity dừng quay khi telemetry cũ thì có khẳng định motor thật đã dừng chưa?", "expected": "B2-TEL-003"}
+{"lesson_id": "bai2", "question": "Bộ chấm Unity kiểm tra Test 1 quay thuận một vòng thế nào?", "expected": "B2-TEST-001"}
+{"lesson_id": "bai2", "question": "Test 2 quay 180 độ rồi quay trở lại được chấm dựa vào các mốc nào?", "expected": "B2-TEST-002"}
+{"lesson_id": "bai2", "question": "Quay 90 độ ứng với khoảng bao nhiêu xung theo giả thiết của giáo trình?", "expected": "B2-UNIT-002"}
+{"lesson_id": "bai2", "question": "Vì sao nhìn thấy hình rotor đứng yên chưa đủ để kết luận trạm đã STOP?", "expected": "B2-TEL-003"}
+{"lesson_id": "bai2", "question": "Từ 12.000 lên 14.500 rồi về 12.002 xung, riêng tiêu chí vị trí Test 2 có đạt không?", "expected": "B2-TEST-002"}
+{"lesson_id": "bai2", "question": "Trong bản in MAIN, D128 hay D146 là giá trị RPM đặt?", "expected": "B2-GX-002"}
+{"lesson_id": "bai2", "question": "Vì sao 5 RPM tính ra 416,67 Hz nhưng D100 chỉ chứa 416?", "expected": "B2-UNIT-001"}
+{"lesson_id": "bai2", "question": "Vì sao nhánh chiều ngược dùng RST Y001?", "expected": "B2-LAD-003"}
+{"lesson_id": "bai2", "question": "D100 bằng 0 thì em nên kiểm tra gì trước?", "expected": "B2-DBG-001"}
+{"lesson_id": "bai2", "question": "DPLSY D100 D110 Y000 có nghĩa là gì?", "expected": "B2-LAD-002"}
+{"lesson_id": "bai2", "question": "PLC, driver, motor và encoder liên hệ với nhau thế nào?", "expected": "B2-LAD-005"}
+{"lesson_id": "bai2", "question": "Reset dữ liệu encoder khác với dừng động cơ thế nào?", "expected": "B2-LAD-004"}
+{"lesson_id": "bai2", "question": "Số vòng và góc hiển thị được tính từ đâu?", "expected": "B2-TEL-002"}
+{"lesson_id": "bai1", "question": "Servo driver nhận tín hiệu gì từ PLC?", "expected": "B1-SERVO-001"}
+{"lesson_id": "bai1", "question": "Thiết bị này dùng để làm gì?", "expected": "SH-ENC-001", "object_id": "rotor_encoder"}
+{"lesson_id": "bai1", "question": "Encoder có chức năng gì?", "expected": "SH-ENC-001"}

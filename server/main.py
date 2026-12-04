@@ -64,6 +64,7 @@ if "*" in CORS_ORIGINS:
 
 registry = json.loads((ROOT / "contract" / "scene_objects.json").read_text(encoding="utf-8"))
 SCENE_OBJECT_IDS = frozenset(item["id"] for item in registry["objects"])
+SCENE_OBJECT_LABELS = {item["id"]: item.get("label", "") for item in registry["objects"]}
 REAL_SCENE_OBJECT_IDS = frozenset() if registry.get("mock_only") else SCENE_OBJECT_IDS
 
 MAX_AUDIO_BYTES = 5_000_000
@@ -144,7 +145,7 @@ async def chat(
                     "lesson_id": "bai1",
                     "session_id": "swagger-demo",
                     "question": "mock:highlight",
-                    "context": {"object_id": "encoder"},
+                    "context": {"object_id": "rotor_encoder"},
                 },
             },
         },
@@ -154,7 +155,11 @@ async def chat(
     if MODE == "real":
         client = require_gemini()
         request_id, start = uuid4().hex, perf_counter()
-        chunks = indexes[request.lesson_id].search(request)
+        # Scene IDs such as "PC3" carry no meaning for BM25; add the device label as context.
+        label = ""
+        if request.lesson_id == "bai1" and request.context and request.context.object_id:
+            label = SCENE_OBJECT_LABELS.get(request.context.object_id, "")
+        chunks = indexes[request.lesson_id].search(request, label)
         try:
             result = await run_in_threadpool(
                 answer_chat, client, request, list(app.state.history.get(session, [])),

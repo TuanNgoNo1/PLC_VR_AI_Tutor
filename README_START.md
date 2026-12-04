@@ -23,3 +23,19 @@ Giữ Mock để thử không cần key. Với Real, điền key trong `.env`, �
 Chọn Nhập môn hoặc Tính tốc độ. Thử các ô điền lệnh ở cột giữa và kéo bốn thanh phân cách. Nút hỗ trợ điền câu hỏi có ngữ cảnh để sinh viên xem rồi gửi. Muốn hỏi bằng giọng nói, chọn **Thu âm**, cấp quyền mic, nói rồi chọn **Dừng và gửi**. Trình duyệt dùng mic qua localhost hoặc HTTPS.
 
 Tutor Mode khoá ba cửa sổ thiết bị thật. Chỉ chủ trạm mới kích hoạt Lab sau khi có xác thực ca. Xem [DEPLOY_SERVER.md](DEPLOY_SERVER.md) và [các mục chờ nghiệm thu](docs/PENDING_VERIFICATION.md).
+
+### Backend chung cho Unity và Quest qua Wi-Fi
+
+Chạy `START_LAN.bat`. Script in địa chỉ IPv4; Unity/Quest đặt Base URL `http://<IPv4>:8000`. Các máy phải cùng mạng; Firewall chỉ mở cho Private. Không trỏ tunnel vào cổng này, tunnel chỉ dùng origin preview 8010.
+
+Registry thiết bị Bài 1 nằm ở `contract/scene_objects.json`, lấy từ `PageTwoPartsController.ComponentId` của nhánh VR `datpixi`. Khi câu trả lời Bài 1 có nguồn và `object_id` thuộc registry, backend trả `highlight` đúng thiết bị đó.
+
+### Kiểm tra
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe tools\eval_retrieval.py
+```
+
+Minh chứng nghiệm thu ghi tại `evidence/INDEX.md`.

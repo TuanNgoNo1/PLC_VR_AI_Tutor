@@ -1,3 +1,4 @@
+import os
 from collections import deque
 from threading import Lock
 from time import monotonic
@@ -5,8 +6,15 @@ from time import monotonic
 from fastapi import HTTPException, Request
 
 WINDOW_SECONDS = 60
-PER_CLIENT_LIMIT = 12
-TOTAL_LIMIT = 48
+
+
+# Behind a tunnel every visitor shares the tunnel's local address, so the per-client
+# limit becomes a limit for the whole group. Raise both through .env for group trials.
+# Read at call time: server/main.py loads .env after this module is imported.
+def _limit(name: str, default: int) -> int:
+    return int(os.getenv(name, str(default)))
+
+
 _requests: deque[tuple[float, str]] = deque()
 _lock = Lock()
 
@@ -21,6 +29,8 @@ def check_tutor_request(request: Request) -> None:
         now = monotonic()
         while _requests and now - _requests[0][0] >= WINDOW_SECONDS:
             _requests.popleft()
-        if len(_requests) >= TOTAL_LIMIT or sum(owner == client for _, owner in _requests) >= PER_CLIENT_LIMIT:
+        if len(_requests) >= _limit("TUTOR_RATE_TOTAL", 48) or sum(
+            owner == client for _, owner in _requests
+        ) >= _limit("TUTOR_RATE_PER_CLIENT", 12):
             raise HTTPException(429, "Đã tới giới hạn gửi của Tutor. Thử lại sau một phút.", headers={"Retry-After": "60"})
         _requests.append((now, client))
