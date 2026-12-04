@@ -68,14 +68,16 @@ class BM25:
             for term, count in document_frequency.items()
         }
 
-    def search(self, request: ChatRequest) -> list[Chunk]:
+    def search(self, request: ChatRequest, extra_context: str = "") -> list[Chunk]:
         question_terms = set(tokens(request.question))
         context_terms = set()
         if context := request.context:
             context_text = " ".join(filter(None, [
-                context.step_id, context.module_id, context.object_id, context.selected_text
+                context.step_id, context.module_id, context.object_id, context.selected_text, extra_context
             ]))
             context_terms = set(tokens(context_text)) - question_terms
+        elif extra_context:
+            context_terms = set(tokens(extra_context)) - question_terms
         weights = {term: 0.35 for term in sorted(context_terms)}
         weights.update({term: 1 for term in sorted(question_terms)})
 

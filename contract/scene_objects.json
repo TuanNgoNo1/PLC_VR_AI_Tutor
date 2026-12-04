@@ -1,9 +1,30 @@
 {
-  "mock_only": true,
+  "mock_only": false,
+  "source": "Digital-Twin nhánh datpixi, Assets/Scripts/PageTwoPartsController.cs (ComponentId = tên transform đầu tiên)",
   "objects": [
     {
-      "id": "encoder",
+      "id": "PC3",
+      "label": "PLC Mitsubishi FX3U"
+    },
+    {
+      "id": "Display",
+      "label": "HMI Mitsubishi GOT1000"
+    },
+    {
+      "id": "rotor_alt",
+      "label": "Động cơ BLDC Servo"
+    },
+    {
+      "id": "rotor_encoder",
       "label": "Encoder"
+    },
+    {
+      "id": "Switch",
+      "label": "Aptomat"
+    },
+    {
+      "id": "Board",
+      "label": "Bảng cắm dây"
     }
   ]
 }

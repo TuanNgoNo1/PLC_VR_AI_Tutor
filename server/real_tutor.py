@@ -58,9 +58,10 @@ def answer_chat(
     actions = []
     if request.lesson_id == "bai1":
         object_id = request.context.object_id if request.context else None
-        for action in reply.actions:
-            if action.type == "show_hint" and not action.target_ids:
-                actions.append(SceneAction(type="show_hint", target_ids=[]))
-            if action.type == "highlight" and object_id in scene_ids and action.target_ids == [object_id]:
-                actions.append(action)
+        # Highlight is decided by the server, not by the model: when the answer is grounded
+        # and the learner had a registered device selected, point back at that device only.
+        if object_id in scene_ids:
+            actions.append(SceneAction(type="highlight", target_ids=[object_id]))
+        if any(action.type == "show_hint" and not action.target_ids for action in reply.actions):
+            actions.append(SceneAction(type="show_hint", target_ids=[]))
     return ChatResponse(answer=reply.answer, sources=sources, actions=actions, mode="real")
