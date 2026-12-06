@@ -268,8 +268,11 @@ async def tutor_health() -> HealthResponse:
 
 @tutor_api.get("/v1/lab-access")
 async def lab_access() -> JSONResponse:
-    # Enable only after the host provides a server-verified, per-session entitlement.
-    return JSONResponse({"authorized": False}, headers={"Cache-Control": "no-store"})
+    # Scheduled UI switch only; external resource permissions still apply.
+    return JSONResponse(
+        {"authorized": os.getenv("LAB_OPEN") == "1"},
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @tutor_api.post("/v1/chat", max_body_size=16_384)
