@@ -106,3 +106,8 @@ Micro không dùng được tại site HTTP public vì `getUserMedia()` chỉ ho
 Đã tải `web-v31` mới nhất, gộp PR #11 vào `lab-v1` và khởi động lại Tutor trên cổng 18011 bằng Python trong môi trường `.venv`. Trước restart, `curl -I` trả `application/javascript`. Sau restart, `/tutor/assets/tutor.js` trả HTTP 200 và `Content-Type: text/javascript; charset=utf-8` qua loopback và site Caddy production. Health trả `ok` ở chế độ `real`; quyền Lab tiếp tục trả `authorized: true`.
 
 Kiểm tra lại qua site production cho thấy trang gốc, GX Works2, Unity, camera và telemetry vẫn trả HTTP 200. Không sửa Caddy trong lượt này.
+## Cài Caddy thành Windows service
+
+Đã cài WinSW v2.14.2 làm service `pdtwin-caddy`, chạy dưới tài khoản `NT AUTHORITY\LocalService`. Service đặt chế độ Automatic, delayed start và tự restart sau 5 giây khi tiến trình lỗi; log xoay vòng theo ngày. Caddy chạy bản 2.11.4 với Caddyfile production hiện có. Service đang ở trạng thái Running.
+
+Sau khi chuyển từ tiến trình tay sang service, trang gốc, GX Works2, Unity, camera, telemetry, Tutor và quyền Lab đều tiếp tục trả HTTP 200. `/tutor/assets/lab.js` trả `text/javascript; charset=utf-8`, `/tutor-api/v1/lab-access` trả `authorized: true`, Tutor health trả `ok` ở chế độ `real`. Không sửa route Caddy khi cài service.
