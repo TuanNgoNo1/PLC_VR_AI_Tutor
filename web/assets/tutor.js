@@ -1,10 +1,12 @@
-import {mountCourse} from "./course.js?v=7";
-import {setupLayout} from "./layout.js?v=7";
-import {recordMono, MAX_SECONDS} from "./voice.js?v=7";
-import {startLab, latestTelemetry} from "./lab.js?v=7";
+import {mountCourse} from "./course.js?v=8";
+import {setupLayout} from "./layout.js?v=8";
+import {recordMono, MAX_SECONDS} from "./voice.js?v=8";
+import {startLab, latestTelemetry} from "./lab.js?v=8";
 
 const get = (id) => document.getElementById(id);
-const sessionId = crypto.randomUUID();
+// crypto.randomUUID chỉ có trên HTTPS/localhost; trang Lab chạy HTTP nên cần phương án dự phòng.
+const sessionId = globalThis.crypto?.randomUUID?.() ??
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
 let ready = false;
 
 function node(tag, text, className) {
