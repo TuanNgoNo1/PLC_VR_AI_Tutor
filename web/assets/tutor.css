@@ -135,3 +135,15 @@ dialog::backdrop { background: #18151b88; }
 .chip { font-weight: 500; font-size: 13px; }
 .metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .4rem; margin: 0; padding: .6rem; }
 .metrics div { padding: .4rem; background: var(--mist); border-radius: 6px; } .metrics dt { color: var(--muted); font-size: 13px; } .metrics dd { font-weight: 700; margin: .1rem 0 0; }
+
+/* ---- Thực hành: dồn chỗ cho GX Works2 và Unity ---- */
+.mode-practice #unity-panel .metrics { gap: .3rem; padding: .3rem .5rem; }
+.mode-practice #unity-panel .metrics div { display: flex; justify-content: space-between; align-items: baseline; gap: .3rem; padding: .18rem .45rem; }
+.mode-practice #unity-panel .metrics dt { font-size: .76rem; white-space: nowrap; }
+.mode-practice #unity-panel .metrics dd { margin: 0; font-size: .86rem; white-space: nowrap; }
+.mode-practice .lab-detail { margin: .05rem .6rem .15rem; font-size: .78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mode-practice #lms-status { display: none !important; }
+.mode-practice .suggestions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+.mode-practice .suggestions button { flex: none; max-width: 70%; }
+.mode-practice .messages > p { font-size: .86rem; }
+.mode-practice .panel-head h2 { font-size: .95rem; }
