@@ -46,3 +46,9 @@ def test_reformat_request_reuses_last_real_question():
 
 def test_prompt_forbids_guessing_unknown_addresses():
     assert "không có trong MAIN" in BAI2_TUTOR and "TRÌNH BÀY LẠI" in BAI2_TUTOR
+def test_no_evidence_names_missing_addresses():
+    from server.real_tutor import bai2_no_evidence
+    chunks = INDEX.search(ChatRequest(lesson_id="bai2", session_id="t", question="M18 và M20 dùng để làm gì trong MAIN?"))
+    msg = bai2_no_evidence("M18 và M20 dùng để làm gì trong MAIN?", chunks)
+    assert "M18, M20" in msg and "không đoán" in msg
+    assert "ngoài phạm vi" in bai2_no_evidence("Viết chương trình đèn giao thông", [])

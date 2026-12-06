@@ -73,9 +73,9 @@ Chỉ nạp khi đề yêu cầu: Online → Write to PLC, chọn Write, tick Pr
 ## B2-GX-006 — Modify Value
 Nguồn: Digital-Twin-BaiTH2, Assets/Scripts/StartScreenController.cs (trang Debug → Modify Value và bảng bit lệnh); ảnh chụp cửa sổ Modify Value trên máy trạm ngày 07/12/2026.
 Trạng thái: verified
-Từ khóa: Modify Value, Debug, đổi giá trị, ghi giá trị, Device/Label, Data Type, Word Signed, DEC, Value, Set, bit, ON, OFF, Execution Result, Close, nút Set mờ
+Từ khóa: Modify Value, Debug, Force, dừng động cơ, M17, M8029, đổi giá trị, ghi giá trị, Device/Label, Data Type, Word Signed, DEC, Value, Set, bit, ON, OFF, Execution Result, Close, nút Set mờ
 Nội dung:
-Trong Monitor, nhấp chuột phải vào ô nhớ → Debug → Modify Value (hoặc menu Debug → Modify Value). Thanh ghi D: gõ địa chỉ vào Device/Label (ví dụ D146), Data Type Word[Signed], chọn DEC, nhập Value, bấm Set. Bit M: gõ địa chỉ (ví dụ M2), bấm ON, thấy bit sáng trên Monitor rồi bấm OFF ngay (giống nhấn rồi nhả nút HMI). Bảng Execution Result lưu các lần đã ghi. Lưu ý: kiểm tra đúng địa chỉ trước khi ghi; không bật đồng thời lệnh đối nghịch (M2 và M8); đưa bit lệnh về OFF; không sửa tham số khi đang phát xung; không tự ý Force bit hệ thống M8xxx.
+Trong Monitor, nhấp chuột phải vào ô nhớ → Debug → Modify Value (hoặc menu Debug → Modify Value). Thanh ghi D: gõ địa chỉ vào Device/Label (ví dụ D146), Data Type Word[Signed], chọn DEC, nhập Value, bấm Set. Bit M: gõ địa chỉ (ví dụ M2), bấm ON, thấy bit sáng trên Monitor rồi bấm OFF ngay (giống nhấn rồi nhả nút HMI). Bảng Execution Result lưu các lần đã ghi. Lưu ý: kiểm tra đúng địa chỉ trước khi ghi; không bật đồng thời lệnh đối nghịch (M2 và M8); đưa bit lệnh về OFF; không sửa tham số khi đang phát xung; không tự ý Force bit hệ thống M8xxx (M8029 do PLC tự bật khi phát đủ xung). Muốn dừng động cơ theo chương trình thì bật rồi tắt M17 (dừng theo logic, SET M8029); dừng khẩn cấp dùng nút dừng khẩn cấp của trạm theo quy trình phòng thí nghiệm.
 
 ## B2-TEST-003 — Thao tác Test 1 và Test 2 trên GX Works2 và Unity
 Nguồn: Báo cáo đồ án Chương 3, Bài 2 bước 6–10; Digital-Twin-BaiTH2, Assets/Scripts/Point/PointRuntimePanel.cs (nút BẮT ĐẦU CHẤM TEST 1, XEM LẠI VÀ NỘP), Bai2PointController.cs.
