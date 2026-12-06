@@ -113,13 +113,19 @@ if (-not $ready) {
     throw 'Tutor runtime task did not reach healthy state.'
 }
 
-Start-ScheduledTask -TaskName 'P-DTwin Tutor Auto Update'
 $logPath = Join-Path $PSScriptRoot 'tutor-update.log'
+$previousLogLine = if (Test-Path -LiteralPath $logPath) {
+    Get-Content -LiteralPath $logPath -Tail 1
+}
+else {
+    ''
+}
+Start-ScheduledTask -TaskName 'P-DTwin Tutor Auto Update'
 for ($attempt = 0; $attempt -lt 30; $attempt++) {
     Start-Sleep -Seconds 1
     if (Test-Path -LiteralPath $logPath) {
         $lastLine = Get-Content -LiteralPath $logPath -Tail 1
-        if ($lastLine -match 'result=') { break }
+        if ($lastLine -ne $previousLogLine -and $lastLine -match 'result=') { break }
     }
 }
 
