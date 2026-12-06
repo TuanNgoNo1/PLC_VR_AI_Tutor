@@ -3,7 +3,7 @@
 
 const KEY = "pdtwin-bai2-v5-progress";
 const loadP = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-const P = Object.assign({mod: "H01", done: {}}, loadP());
+const P = Object.assign({mod: "H01", done: {}, gx: 0}, loadP());
 if (!P.done || typeof P.done !== "object") P.done = {};
 const saveP = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch { /* storage có thể bị tắt */ } };
 const last = {};
@@ -154,7 +154,7 @@ function ctx(exId, extra = {}) {
     module_id: cur.id,
     step_id: exId || cur.id + "_doc",
     selected_text: (sel ? sel + ": " + (GL[sel] || "") : cur.title).slice(0, 1500),
-    practice_state: Object.assign({module_title: cur.title, exercise_id: exId || null, progress: `${req}/${cur.req.length}`}, last[exId] || {}, extra)
+    practice_state: Object.assign({module_title: cur.title, exercise_id: exId || null, progress: `${req}/${cur.req.length}`}, cur.state ? cur.state() : {}, last[exId] || {}, extra)
   };
 }
 function ask(q, exId, extra) { api.onAsk(q, ctx(exId, extra)); }
@@ -268,10 +268,14 @@ ${sec("Ghép", "Nút HMI nào ghi vào đâu?", `<div id="h-map" class="ex"></di
 <details><summary>Xem bảng đầy đủ</summary><div class="tscroll"><table class="res"><tr><th>Nút HMI Bài 1</th><th>Ô nhớ trong MAIN</th><th>Ý nghĩa</th></tr>${HMI.map(([a, b, c]) => `<tr><td>${a}</td><td class="mono">${b}</td><td>${c}</td></tr>`).join("")}</table></div>
 <p class="note">M là bit (ON/OFF). D là thanh ghi chứa số. K là hằng số, ví dụ K5000 là con số 5000.</p></details>`)}
 ${sec("Đọc Ladder", "Ba quy tắc là đủ", `
-<ul class="tight"><li>Tiếp điểm <b>thường mở</b> <span class="mono">─| |─</span>: thông khi bit ON.</li><li>Tiếp điểm <b>thường đóng</b> <span class="mono">─|/|─</span>: thông khi bit OFF.</li><li>Nối tiếp = <b>VÀ</b>, song song = <b>HOẶC</b>. Rung thông thì lệnh bên phải chạy.</li></ul>
+<ul class="tight"><li>Tiếp điểm <b>thường mở</b> <span class="mono">─| |─</span>: thông khi bit ON.</li><li>Tiếp điểm <b>thường đóng</b> <span class="mono">─|/|─</span>: thông khi bit OFF.</li><li>Nối tiếp = <b>VÀ</b>, song song = <b>HOẶC</b>. Rung thông thì <b>cuộn dây hoặc lệnh</b> bên phải được thực hiện.</li></ul>
 <p>Rung đầu tiên của MAIN (Step 0) đọc là <b>(M1 HOẶC M11) VÀ KHÔNG M8029</b>. M1 là nút START, M8029 bật khi phát đủ xung hoặc khi bấm STOP.</p>
 <p class="q">Bật/tắt các bit để tìm <b>cả 3</b> tổ hợp làm rung thông. Bấm vào tên ô nhớ trên rung để xem giải thích. ${doneTag("f-logic")}</p>
-<div class="tg" id="ftg"></div><div id="flad"></div><p class="fb" id="ffound"></p>`)}`,
+<div class="tg" id="ftg"></div><div id="flad"></div><p class="fb" id="ffound"></p>`)}
+${sec("Đọc lệnh", "Một lệnh = tên lệnh + các ô nhớ", `
+<p><span class="mono">MUL D146 K5000 D150</span> đọc là: lấy giá trị trong <b>D146</b>, nhân với <b>5000</b>, cất kết quả vào <b>D150</b>.</p>
+<ul class="tight"><li>Chữ đầu là <b>tên lệnh</b>: MUL nhân, DDIV chia, DMOV chép, DPLSY phát xung.</li><li>Sau đó là <b>nguồn</b>, rồi <b>đích</b> (ô nhận kết quả) luôn đứng cuối.</li><li><b>D</b>146 là ô nhớ (bên trong có thể là 5 hay 10). <b>K</b>5000 là chính con số 5000.</li></ul>
+<p class="note">PLC đọc MAIN từ rung đầu (Step 0) xuống cuối rồi lặp lại liên tục, mỗi lượt gọi là một <b>vòng quét</b>. Một lượt chỉ mất vài mili giây.</p>`)}`,
   bind(root) {
     fill(root.querySelector("#h-map"), "h-map", {
       q: "Chọn ô nhớ mà mỗi nút HMI ở Bài 1 đã ghi vào.",
@@ -309,6 +313,8 @@ ${sec("Quan sát", "Y001 quyết định chiều, Y000 quyết định có quay 
 <div class="row"><button type="button" class="btn" id="ty1" aria-pressed="true">Y001 = ON (thuận)</button><button type="button" class="btn" id="ty0" aria-pressed="false">Phát xung Y000</button></div>
 <p class="explain" id="dirx"></p>
 <p class="note">Theo cấu hình bộ thực hành: Y001 ON là chiều thuận, OFF là chiều nghịch. Chọn chiều <b>không</b> làm động cơ chạy; chỉ khi có xung từ Y000 động cơ mới quay.</p>`)}
+${sec("Hiểu", "Ba kiểu cuộn dây", `
+<ul class="tight"><li><span class="mono">OUT Y001</span>: Y001 ON khi rung thông, tự OFF khi rung ngắt.</li><li><span class="mono">SET Y001</span>: bật Y001 và <b>giữ ON</b> kể cả khi rung đã ngắt.</li><li><span class="mono">RST Y001</span>: đưa Y001 về OFF.</li></ul>`)}
 ${sec("Dự đoán", "", `<div id="c-pred" class="ex"></div>`)}
 ${sec("Chạy và so sánh", "SET giữ trạng thái, OUT thì không", `
 <div class="row"><button type="button" class="btn pri" id="pm2">Nhấn rồi nhả M2 (thuận)</button><button type="button" class="btn pri" id="pm8">Nhấn rồi nhả M8 (nghịch)</button>
@@ -588,17 +594,91 @@ ${sec("Chạy", "Mô phỏng sư phạm rung Step 0", `
   }
 };
 
-/* ================================================================== BÀI 6 */
+/* ================================================================== BÀI 6 · GX WORKS2 TỪNG BƯỚC */
+const IMG = (f) => `assets/img/gx/${f}.png?v=7`;
+const GX = [
+  {t: "Mở phiên GX Works2", w: "Trang này → panel GX Works2 (chế độ Thực hành)",
+    d: ["Bấm nút <b>Thực hành</b> ở thanh trên cùng. Panel <b>GX Works2</b> chỉ mở khi Lab đã được cấp quyền.", "Màn hình đăng nhập Apache Guacamole hiện ra: nhập tài khoản, mật khẩu được cấp, bấm <b>Login</b>.", "Mở GX Works2 trên màn hình Windows từ xa (biểu tượng MELSOFT GX Works2)."],
+    ok: "Thấy cửa sổ GX Works2 với thanh menu Project, Edit, Compile, Online, Debug…", bad: "Panel báo chờ cấp quyền: hỏi giảng viên. Không đăng nhập được: kiểm tra lại tài khoản, không chụp màn hình có mật khẩu."},
+  {t: "Làm quen thanh menu", w: "GX Works2 → thanh menu trên cùng", img: "menu", cap: "① Project · ② Compile · ③ Online · ④ Debug",
+    d: ["<b>① Project</b>: mở, lưu, tạo dự án.", "<b>② Compile</b>: biên dịch (Build, F4).", "<b>③ Online</b>: nạp chương trình (Write to PLC), giám sát (Monitor).", "<b>④ Debug</b>: đổi giá trị ô nhớ (Modify Value)."],
+    ok: "Bạn chỉ ra được 4 menu trên.", bad: "Không thấy thanh menu: cửa sổ đang thu nhỏ, nhấp đúp vào thanh tiêu đề để phóng to."},
+  {t: "Mở dự án được cấp", w: "Project → Open", img: "menu", cap: "Bấm ① Project → Open",
+    d: ["Chọn <b>Project → Open</b>.", "Chọn file dự án Bài 2 giảng viên cấp (ví dụ <span class=\"mono\">Bai2_RS485_TX.gxw</span>) → <b>Open</b>.", "Nếu đề yêu cầu tạo dự án mới thì làm theo mục bên dưới thay cho bước này."],
+    more: {t: "Chỉ khi phải tạo dự án mới", img: "new", cap: "① FXCPU · ② FX3U/FX3UC · ③ Simple Project · ④ Ladder · ⑤ OK", d: "Project → New, chọn đúng 4 ô như ảnh rồi bấm OK. Chọn sai CPU sẽ không nạp được xuống PLC."},
+    ok: "Thanh tiêu đề hiện đường dẫn file .gxw vừa mở.", bad: "Không thấy file: hỏi giảng viên vị trí thư mục dự án trên máy trạm."},
+  {t: "Mở chương trình MAIN", w: "Navigation (cột trái) → Project", img: "main", cap: "① nút Project ở đáy cột Navigation · ② tab MAIN đã mở",
+    d: ["Ở cột <b>Navigation</b> bên trái, bấm nút <b>① Project</b> ở dưới đáy.", "Mở cây thư mục <b>Program → MAIN</b> (dự án có dùng nhãn thì là <b>POU → Program → MAIN</b>), nhấp đúp vào <b>MAIN</b>.", "Nếu cột Navigation bị tắt: <b>View → Docking Window → Navigation</b>."],
+    ok: "Xuất hiện tab <b>② [PRG]… MAIN</b>, rung đầu tiên là Step 0 với DPLSY D100 D110 Y000.", bad: "Mở nhầm chương trình khác: đóng tab, kiểm tra lại tên MAIN."},
+  {t: "Biên dịch (Build)", w: "Compile → Build, hoặc phím F4", img: "build", cap: "① Dòng cuối cửa sổ Output: Error 0",
+    d: ["Chọn <b>Compile → Build</b> hoặc nhấn <b>F4</b>.", "Cửa sổ <b>Output</b> mở ở đáy màn hình. Nếu không thấy: <b>View → Docking Window → Output</b>.", "Đọc dòng cuối."],
+    ok: "Dòng cuối ghi <b>Compile Completed Error: 0</b>.", bad: "Có lỗi: nhấp đúp vào dòng lỗi để nhảy tới rung sai. Với dự án được cấp sẵn thì không được sửa, báo giảng viên."},
+  {t: "Kiểm tra cổng COM3", w: "Trang này (thanh Lab) và Device Manager của máy trạm",
+    d: ["<b>COM3</b> là cổng lập trình nối GX Works2 với PLC. <b>COM5</b> là cổng phản hồi cho Unity. Không dùng COM5 thay COM3.", "Ở Bài 1, gateway đang giữ COM3. Chờ thanh trạng thái Lab báo đã chuyển COM3 sang GX Works2 trước khi kết nối.", "Muốn tự kiểm tra: trên Windows của máy trạm, nhấp phải nút Start → <b>Device Manager</b> → mở nhóm <b>Ports (COM &amp; LPT)</b>, tìm dòng có <b>(COM3)</b>."],
+    ok: "Trong Ports có cổng COM3 và Lab không còn báo đang nhả cổng.", bad: "Không có COM3 hoặc COM3 đang bận: không thử kết nối, báo giảng viên."},
+  {t: "Mở Connection Destination", w: "Navigation → nút Connection Destination", img: "conndest", cap: "① Connection Destination · ② nhấp đúp Connection1",
+    d: ["Ở đáy cột Navigation, bấm nút <b>① Connection Destination</b>.", "Ở mục <b>Current Connection</b>, nhấp đúp <b>② Connection1</b>."],
+    ok: "Mở cửa sổ <b>Transfer Setup Connection1</b>.", bad: "Không thấy nút: kéo rộng cột Navigation hoặc bấm mũi tên » ở đáy để hiện thêm nút."},
+  {t: "Chọn cổng COM3", w: "Transfer Setup Connection1 → PC side I/F", img: "conn", cap: "① Serial USB · ② RS-232C · ③ COM 3 · ④ 115.2Kbps · ⑤ OK",
+    d: ["Ở hàng <b>PC side I/F</b>, nhấp đúp <b>① Serial USB</b>.", "Trong hộp <b>PC side I/F Serial Setting</b>: chọn <b>② RS-232C</b>.", "<b>③ COM Port</b> = <b>COM 3</b>. <b>④ Transmission Speed</b> = <b>115.2Kbps</b> (hoặc theo trạm).", "Bấm <b>⑤ OK</b>."],
+    ok: "Dòng bên dưới Serial USB hiện <b>COM 3</b> và tốc độ vừa chọn; PLC side I/F là <b>PLC Module</b>.", bad: "Danh sách không có COM 3: quay lại bước kiểm tra cổng."},
+  {t: "Connection Test", w: "Transfer Setup Connection1 → cột nút bên phải", img: "conntest", cap: "① Connection Test · ② OK",
+    d: ["Bấm <b>① Connection Test</b> và chờ vài giây.", "Đọc hộp thông báo rồi bấm OK của hộp đó.", "Nếu thành công, bấm <b>② OK</b> để lưu cấu hình và đóng cửa sổ."],
+    ok: "Thông báo kết nối thành công với CPU FX3U/FX3UC; ô <b>PLC Type</b> hiện loại CPU.", bad: "Báo lỗi: kiểm tra lại COM 3, tốc độ, Lab đã chuyển COM3 chưa, có phần mềm khác giữ cổng không. Thử lại tối đa 2 lần rồi báo giảng viên."},
+  {t: "Nạp chương trình (Write to PLC)", w: "Online → Write to PLC", img: "write", cap: "① Write · ② tick Program / MAIN · ③ Execute",
+    d: ["Chỉ làm khi đề yêu cầu nạp. Chọn <b>Online → Write to PLC</b>.", "Kiểm tra đang chọn <b>① Write</b>.", "Tick <b>② Program → MAIN</b> (thêm Parameter, Device Comment nếu giảng viên yêu cầu).", "Bấm <b>③ Execute</b>. Gặp câu hỏi dừng PLC hoặc ghi đè: chọn <b>Yes</b>. Chờ thanh tiến trình chạy xong, bấm <b>Close</b>.", "Khi được hỏi chuyển PLC sang RUN: chọn <b>Yes</b>."],
+    ok: "Báo ghi hoàn tất, PLC ở trạng thái RUN.", bad: "Không ngắt kết nối hay đóng GX Works2 khi đang ghi. Lỗi giữa chừng: báo giảng viên."},
+  {t: "Bật Monitor", w: "Thanh công cụ, hoặc phím F3", img: "monitor", cap: "① Start Monitoring (All Windows)",
+    d: ["Bấm nút <b>① Start Monitoring</b> hoặc nhấn <b>F3</b>.", "Tìm Step 0 và Step 29 để nhìn thấy D100, D110, D146."],
+    ok: "Tiếp điểm, cuộn dây đang ON được tô xanh; dưới mỗi thanh ghi D hiện giá trị đang có.", bad: "Không có màu, không có số: kết nối chưa thành công, quay lại bước Connection Test."},
+  {t: "Đổi giá trị bằng Modify Value", w: "Nhấp chuột phải vào ô nhớ → Debug → Modify Value", img: "modify", cap: "① ô nhớ · ② kiểu dữ liệu · ③ DEC · ④ giá trị · ⑤ Set · ⑥ Close",
+    d: ["Trong Monitor, nhấp chuột phải vào ô nhớ (ví dụ D146) → <b>Debug → Modify Value</b>. Hoặc mở từ menu <b>Debug → Modify Value</b>.", "<b>Thanh ghi D</b>: gõ <b>① D146</b>, kiểm tra <b>② Word[Signed]</b>, chọn <b>③ DEC</b>, nhập <b>④ 10</b>, bấm <b>⑤ Set</b>.", "<b>Bit M</b>: gõ <b>① M2</b>, kiểu tự đổi thành <b>Bit</b>. Bấm <b>ON</b>, thấy M2 sáng trên Monitor, rồi bấm <b>OFF</b> ngay (giống nhấn rồi nhả nút HMI).", "Cửa sổ có thể để mở để ghi tiếp ô khác. Xong thì bấm <b>⑥ Close</b>."],
+    ok: "Bảng Execution Result có dòng vừa ghi; giá trị dưới D146 trên Monitor đổi theo.", bad: "Nút Set mờ: chưa nhập giá trị hoặc chưa bật Monitor. Không giữ bit M ở ON, không bật M2 và M8 cùng lúc."}
+];
+const M_X06 = {
+  id: "X06", title: "GX Works2 từng bước", req: ["gx-all"],
+  state: () => ({gx_step: `${(P.gx || 0) + 1}/${GX.length}: ${GX[P.gx || 0].t}`, gx_where: GX[P.gx || 0].w}),
+  html: () => `
+<p class="lead">Làm lần lượt từng bước, mỗi bước có ảnh khoanh đỏ đúng vị trí cần bấm. Xong bước nào thì bấm <b>Đã xong</b>. Khi hỏi AI, trang sẽ gửi kèm bạn đang ở bước nào.</p>
+<div class="gxbar" id="gxbar"></div><div id="gxs"></div>`,
+  bind(root) {
+    const r = () => {
+      const i = P.gx || 0, s = GX[i];
+      root.querySelector("#gxbar").innerHTML = GX.map((g, k) => `<button type="button" data-k="${k}" class="${k === i ? "cur" : ""}${P.done["gx-" + k] ? " ok" : ""}" title="${g.t}" aria-label="Bước ${k + 1}: ${g.t}">${k + 1}</button>`).join("");
+      root.querySelector("#gxs").innerHTML = `<section class="sec gxstep"><p class="lbl">Bước ${i + 1}/${GX.length}</p><h3>${s.t}</h3>
+<p class="where">📍 <b>Ở đâu:</b> ${s.w}</p>
+${s.img ? `<figure class="shot"><img src="${IMG(s.img)}" alt="${s.t}" loading="lazy"><figcaption>${s.cap}</figcaption></figure>` : ""}
+<ol class="tight">${s.d.map((x) => `<li>${x}</li>`).join("")}</ol>
+${s.more ? `<details class="more"><summary>${s.more.t}</summary><figure class="shot"><img src="${IMG(s.more.img)}" alt="${s.more.t}" loading="lazy"><figcaption>${s.more.cap}</figcaption></figure><p>${s.more.d}</p></details>` : ""}
+<p class="fb good">✓ <b>Đúng khi:</b> ${s.ok}</p><p class="fb bad">⚠ <b>Nếu không thấy:</b> ${s.bad}</p>
+<div class="row"><button type="button" class="btn ghost" id="gxp" ${i ? "" : "disabled"}>← Bước trước</button><button type="button" class="btn pri" id="gxn">${i < GX.length - 1 ? "Đã xong, sang bước tiếp →" : "Đã xong bước cuối ✓"}</button><button type="button" class="btn" id="gxa">Hỏi AI về bước này</button></div></section>`;
+      root.querySelector("#gxp").onclick = () => { P.gx = i - 1; saveP(); r(); };
+      root.querySelector("#gxn").onclick = () => { P.done["gx-" + i] = 1; if (i < GX.length - 1) P.gx = i + 1; else mark("gx-all"); saveP(); refreshNav(); r(); root.closest(".lsc")?.scrollTo({top: 0}); };
+      root.querySelector("#gxa").onclick = () => ask(`Em đang ở bước ${i + 1} "${s.t}" trong GX Works2 (${s.w}). Em bị vướng ở bước này, hướng dẫn em kiểm tra từng chỗ.`, "gx-" + i);
+    };
+    root.querySelector("#gxbar").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; P.gx = +b.dataset.k; saveP(); r(); };
+    r();
+  }
+};
+
+/* ================================================================== BÀI 7 */
 const OPS = ["Đặt D146", "Đặt D112", "M2 ON rồi OFF", "M4 ON rồi OFF", "Bấm “Bắt đầu chấm” trên Unity", "M1 ON rồi OFF"];
 const M_G06 = {
-  id: "G06", title: "Lên trạm với GX Works2", req: ["g-ops"],
+  id: "G06", title: "Chạy Test 1 và Test 2", req: ["g-ops"],
   html: () => `
-<p class="lead">Ở trạm Bài 2, GX Works2 thay cho HMI. Bạn mở <b>Monitor</b> rồi dùng <b>Modify Value</b> để ghi đúng các ô nhớ đã học, theo đúng thứ tự.</p>
-${sec("Thao tác", "Ghi một ô nhớ trong GX Works2", `
-<ol class="opsteps"><li><b>Monitor</b>Online → Monitor → Start Monitoring (F3) để xem rung chạy.</li>
-<li><b>Modify Value</b>Debug → Modify Value. Nhập tên ô nhớ (D146, M2…).</li>
-<li><b>Thanh ghi D</b>Nhập số rồi bấm Set.</li><li><b>Bit M</b>Bấm ON rồi bấm OFF ngay, giống nhấn rồi nhả nút HMI.</li></ol>
-<p class="note">Chỉ ghi các ô nhớ trong bảng dưới. Không Write to PLC, không bật M3 (theo MAIN, M3 ON sẽ ngắt bộ đếm encoder) trừ khi giảng viên yêu cầu.</p>`)}
+<p class="lead">Kết nối GX Works2 và bật Monitor xong (bài 6), giờ chạy hai Test. Bit M luôn bật ON rồi OFF ngay; chỉ ghi các ô nhớ trong bảng.</p>
+${sec("Test 1", "Thuận 1 vòng ở 10 RPM", `
+<ol class="opsteps"><li><b>Kiểm tra</b>Động cơ đang dừng. Unity nhận dữ liệu mới (COM5).</li>
+<li><b>Đặt số</b>Modify Value: D146 = 10 → Set. D112 = 1 → Set.</li>
+<li><b>Chọn chiều, chế độ</b>M2 ON rồi OFF (thuận). M4 ON rồi OFF (theo số vòng).</li>
+<li><b>Tự kiểm</b>Trên Monitor: D100 = 833, D110 = 5000. Sai thì đặt lại, chưa chạy.</li>
+<li><b>Bắt đầu chấm</b>Sang Unity, bấm <b>BẮT ĐẦU CHẤM TEST 1</b>.</li>
+<li><b>Chạy</b>Về GX Works2: M1 ON rồi OFF. Chờ khoảng 6 giây đến khi động cơ dừng và Unity ghi nhận.</li></ol>`)}
+${sec("Test 2", "Thuận 180° rồi nghịch 180° ở 5 RPM", `
+<ol class="opsteps"><li><b>Đặt số</b>D146 = 5, D114 = 180.</li><li><b>Pha A</b>M2 ON/OFF, M5 ON/OFF. Kiểm D100 = 416, D110 = 2500. Bấm bắt đầu chấm Test 2 trên Unity, rồi M1 ON/OFF.</li>
+<li><b>Chờ</b>Động cơ dừng và Unity báo đã ghi nhận pha A. <b>Không reset encoder.</b></li>
+<li><b>Pha B</b>M8 ON/OFF (nghịch), M5 ON/OFF lại (chế độ bị xóa sau lần chạy trước), rồi M1 ON/OFF.</li>
+<li><b>Xong</b>Đọc điểm. Chưa đạt và còn lượt: bấm <b>CHẤM LẠI</b> trên Unity rồi làm lại. Xong cả hai Test: <b>XEM LẠI VÀ NỘP</b>.</li></ol>`)}
 ${sec("Bảng tự kiểm", "Sau khi đặt, xem D100 và D110 trên Monitor", `
 <div class="tscroll"><table class="res"><tr><th>Test</th><th>Bạn ghi</th><th>Chế độ, chiều</th><th>D100 phải là</th><th>D110 phải là</th></tr>
 <tr><td>1 · 1 vòng, 10 RPM</td><td class="mono">D146 = 10, D112 = 1</td><td class="mono">M4, M2</td><td>833</td><td>5000</td></tr>
@@ -623,7 +703,7 @@ ${sec("Sắp xếp", "Trình tự Test 1", `<div id="g-ops" class="ex"></div><di
 
 
 /* ------------------------------------------------------------------ Khung giáo trình */
-export const MODULES = [M_H01, M_P01, M_P02, M_P03, M_P04, M_G06];
+export const MODULES = [M_H01, M_P01, M_P02, M_P03, M_P04, M_X06, M_G06];
 let rootEl;
 function refreshNav() {
   if (!rootEl) return;
@@ -677,5 +757,6 @@ const SUG = {
   P02: ["Vì sao 5 RPM ra 416 Hz chứ không phải 416,67?", "Vì sao phải dùng DDIV thay cho DIV?", "Vì sao D100 cập nhật chậm một vòng quét?"],
   P03: ["Vì sao 180° cần 2500 xung?", "Vì sao hai chế độ cùng ghi vào D104?", "MOV D160 D104 có giới hạn gì?"],
   P04: ["DPLSY D100 D110 Y000 nghĩa là gì?", "M11 giữ rung chạy như thế nào?", "Vì sao không được đặt D110 = 0?"],
+  X06: ["Connection Test báo lỗi thì kiểm tra gì?", "COM3 và COM5 khác nhau thế nào?", "Vì sao nút Set trong Modify Value bị mờ?"],
   G06: ["Modify Value trong GX Works2 dùng thế nào?", "Vì sao bit M phải bật rồi tắt ngay?", "Test 2 pha B cần bật lại những gì?"]
 };
