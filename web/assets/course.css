@@ -215,3 +215,11 @@ details summary { cursor: pointer; margin: 6px 0; }
 .more>summary{cursor:pointer;font-weight:600;padding:6px 0;color:var(--muted,#555)}
 .more[open]>summary{margin-bottom:6px}
 .shot{margin:12px 0}.shot img{max-width:100%;border:1px solid var(--line,#ddd);border-radius:8px}.shot figcaption{font-size:.85em;color:var(--muted,#666);margin-top:4px}
+.gxbar{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.gxbar button{width:32px;height:32px;border-radius:50%;border:1px solid var(--line,#ccc);background:#fff;font-weight:700;cursor:pointer}
+.gxbar button.ok{background:#e8f5ec;border-color:#168047;color:#168047}
+.gxbar button.cur{background:var(--primary,#c8102e);border-color:var(--primary,#c8102e);color:#fff}
+.gxstep .where{background:#fff6f6;border-left:4px solid var(--primary,#c8102e);padding:8px 12px;border-radius:6px}
+.gxstep .fb{margin:6px 0}
+.logo img{height:30px;width:auto;display:block}
+.logo:has(img){padding:3px 6px}
