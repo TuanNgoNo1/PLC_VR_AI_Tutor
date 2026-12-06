@@ -1,5 +1,8 @@
 # Công nghệ tích hợp Lab Bài 2
 
+> **Trạng thái cuối (07/12/2026, 04:14).** Tutor chạy cùng origin với các dịch vụ Lab qua Caddy production (service `pdtwin-caddy`, WinSW). Trên trình duyệt thật, trang `/tutor/` chế độ Thực hành hiển thị đủ ba panel: GX Works2 (màn hình đăng nhập Guacamole), Unity Bài 2 (telemetry mới: tốc độ đặt 10 RPM, encoder 15000), camera USB (ảnh trực tiếp); AI chạy chế độ Gemini thật; quyền Lab bật bằng `LAB_OPEN=1`. Lỗi trang không tương tác trên HTTP (`crypto.randomUUID` chỉ có trong secure context) đã sửa ở PR #14. Hạn chế còn lại: site là HTTP nên micro chỉ dùng được trên bản HTTPS (Render) hoặc máy đã bật cờ trình duyệt; Unity còn địa chỉ HTTP ghi cứng nên chưa chuyển được sang HTTPS; chưa có xác thực theo từng sinh viên. Các mục bên dưới là nhật ký theo thời gian, giữ lại để truy vết.
+
+
 ## Công nghệ
 
 - **Apache Guacamole và RemoteApp.** Trình duyệt mở ứng dụng GX Works2 từ xa qua Guacamole. Thành phần guacd chuyển phiên sang RDP; RemoteApp hiển thị ứng dụng thay cho toàn bộ desktop.
@@ -81,7 +84,7 @@ Tutor đầy đủ chạy qua Uvicorn tại loopback cổng 18011, `AI_MODE=real
 | Micro trên HTTP | Không khả dụng trên HTTP public vì `getUserMedia()` chỉ hoạt động trong secure context như HTTPS hoặc localhost ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)). |
 
 Quy trình xử lý khi triển khai: đọc đúng Caddyfile production và route bắt tất cả; dựng bản sao với matcher Tutor; chạy `caddy validate`; sao lưu cấu hình gốc; thay đúng một matcher; restart Caddy; kiểm tra trang gốc và các route cũ; nếu route cũ lỗi thì khôi phục backup và restart; sau đó kiểm tra Tutor, quyền Lab và từng panel. Với máy hiện tại, bước restart bị chặn ở quyền dừng tiến trình, nên cần quản trị viên có quyền điều khiển tiến trình Caddy thực hiện bước này rồi chạy lại danh sách kiểm tra.
-## Revisi percobaan lanjutan
+## Lần thử tiếp theo
 
 Tuấn xác nhận gửi câu hỏi và đoạn kho kiến thức PLC lên Gemini. POST mô phỏng đúng header của giao diện tới Tutor loopback trả HTTP 200 ở chế độ `real` với cấu trúc câu trả lời hợp lệ. Nội dung câu trả lời và chi tiết nguồn kho kiến thức được giữ lại trong bàn giao cục bộ, không đưa vào tài liệu repository. Lần gọi qua Windows PowerShell nhận HTTP 400 vì request loopback đi qua HTTP proxy; gọi lại trực tiếp, bỏ qua proxy cho địa chỉ loopback, trả HTTP 200. Đây là kiểm tra API Tutor loopback, chưa phải gửi từ trang trình duyệt qua site production.
 

@@ -1,7 +1,16 @@
-# Các mục cần nghiệm thu
+# Các mục cần nghiệm thu (cập nhật 07/12/2026)
 
-- **GX Works2:** mở bản trùng hash, dùng Save As tạo STUDENT, thêm chú thích và Build offline. Web hiện dùng sáu ô luyện tương ứng năm lệnh. Chưa có bằng chứng Build trên máy trạm.
-- **PLC:** người phụ trách xác nhận bản thực sự đang nạp và chạy hai test. Kiểm tra trace khi encoder bằng 0 và hai pha Test 2. Độ dài bài học 15–20 phút là mục tiêu thiết kế.
-- **Lab trên HTTPS:** xác nhận quyền ca server-side, domain/TLS Caddy, xử lý HTTP telemetry hard-code trong WebGL, sau đó thử Guacamole, iframe, camera, COM5 và Unity. Lưu điểm thuộc host P-DTwin.
-- **Giọng nói:** browser test tự động dùng micro giả lập và API Mock. Cần một lần thu tiếng Việt bằng mic thật ngay trên Tutor V3.
-- **HTTPS học thử:** cần chủ máy đồng ý mở đường hầm, cloudflared hỗ trợ email và danh sách người dùng. Chỉ hướng tới origin giới hạn, kiểm tra từ một trình duyệt bên ngoài trước khi thông báo URL đã dùng được.
+| Mục | Trạng thái | Cần làm |
+| --- | --- | --- |
+| Ba panel Lab qua Tutor (GX Works2, Unity, camera, telemetry) | **Đã kiểm chứng** trên trình duyệt thật qua Caddy production | — |
+| AI Gemini thật, kiểm thử thủ công | **Đã có** kết quả lần 1 và test lại ([KICH_BAN_TEST_AI.md](KICH_BAN_TEST_AI.md)) | Test lại B5 cho bản v2.3 (không bắt buộc) |
+| AI Gemini thật, kiểm thử tự động | Chưa chạy cho v2.3 | Chạy `tools/eval_answers.py` trên máy chủ, lưu `docs/EVAL_AI.md` |
+| Micro tiếng Việt thật | **Đã kiểm chứng** 5/5 trên bản HTTPS | — |
+| GX Works2 trên trạm | Chưa có bằng chứng | Mở đúng project, Build (Error 0), Connection Test COM3, chụp ảnh |
+| Chương trình đang nạp trên PLC | Chưa xác nhận | Read from PLC hoặc Verify với project, đối chiếu MAIN |
+| Test 1 và Test 2 trên trạm | Chưa có bằng chứng | Chạy theo module 7, chụp bảng điểm Unity |
+| M3 trên trạm | Chưa kiểm chứng | Xác nhận bật M3 có làm encoder dừng đếm không; giáo trình hiện không dùng M3 |
+| HTTPS cho trang Lab | Chưa làm | Build lại Unity bỏ địa chỉ HTTP ghi cứng, rồi cấp HTTPS (hướng phát triển) |
+| Xác thực theo ca/sinh viên | Chưa làm | Hiện dùng công tắc `LAB_OPEN` theo buổi (hướng phát triển) |
+
+Thời lượng 15–20 phút là mục tiêu thiết kế, chưa đo với sinh viên thật.
