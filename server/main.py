@@ -162,7 +162,8 @@ async def chat(
         label = ""
         if request.lesson_id == "bai1" and request.context and request.context.object_id:
             label = SCENE_OBJECT_LABELS.get(request.context.object_id, "")
-        chunks = indexes[request.lesson_id].search(request, label)
+        previous = [question for question, _ in app.state.history.get(session, [])]
+        chunks = indexes[request.lesson_id].search(request, label, previous if request.lesson_id == "bai2" else None)
         if request.lesson_id == "bai1" and (table := wiring_table(request, chunks)) is not None:
             return table
         try:
