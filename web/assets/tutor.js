@@ -1,7 +1,7 @@
-import {mountCourse} from "./course.js";
-import {setupLayout} from "./layout.js";
-import {recordMono, MAX_SECONDS} from "./voice.js";
-import {startLab, latestTelemetry} from "./lab.js";
+import {mountCourse} from "./course.js?v=4";
+import {setupLayout} from "./layout.js?v=4";
+import {recordMono, MAX_SECONDS} from "./voice.js?v=4";
+import {startLab, latestTelemetry} from "./lab.js?v=4";
 
 const get = (id) => document.getElementById(id);
 const sessionId = crypto.randomUUID();
