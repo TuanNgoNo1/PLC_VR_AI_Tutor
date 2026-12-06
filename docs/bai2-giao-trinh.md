@@ -1,16 +1,17 @@
-# Giáo trình Tutor Bài thực hành 2
+# Giáo trình Tutor Bài thực hành 2 (7 module)
 
-Lộ trình V3 dành cho người mới gồm một thẻ nhập môn, bốn mô-đun thực hành và phần hướng dẫn hai test. Web dùng dữ liệu bài học trong [lessons.js](../web/assets/lessons.js). Mỗi mô-đun có phần Hiểu, Xem mẫu, Tự làm và Kiểm tra. Mục tiêu thiết kế là 15–20 phút khi trạm đã được chuẩn bị.
+Đối tượng: sinh viên đã làm Bài 1 trên VR (biết hệ thống servo, HMI, encoder) nhưng chưa biết Ladder. Mục tiêu: sau khoảng 18 phút học (không tính bước GX Works2 trên trạm), sinh viên đọc hiểu được MAIN đủ để đặt đúng thông số, dự đoán kết quả và tự chạy Test 1, Test 2 trên GX Works2. Giáo trình không dạy viết Ladder từ đầu. Mã nguồn: [course.js](../web/assets/course.js). Tiến độ lưu trong trình duyệt; mỗi module chỉ hoàn thành khi làm xong các bài tập bắt buộc. Phần nâng cao nằm trong mục "Tìm hiểu thêm · không bắt buộc".
 
-| Phần | Người học thực hiện | Tự kiểm tra |
-| --- | --- | --- |
-| F00 · Nhập môn | Nhận diện PLC, driver, motor, encoder. Đọc một rung ON/OFF và tìm MAIN trong GX Works2. | Nêu được điều kiện, lệnh và vai trò của các ký hiệu X, Y, M, D, K. |
-| P01 · Chiều quay | Đọc nhánh thuận, điền một lệnh ở nhánh ngược. | Phân biệt trạng thái Y001 và hai cờ chiều M9/M10. |
-| P02 · Tốc độ | Xem mẫu 5 RPM và điền hai hằng số trong nhóm quy đổi. | Đối chiếu 416 Hz ở 5 RPM và 833 Hz ở 10 RPM. |
-| P03 · Vòng và góc | Xem một vòng và nửa vòng, điền hằng số của nhóm góc. | Đối chiếu 5.000 xung/vòng, 1.250 xung ở 90° và 2.500 xung ở 180°. |
-| P04 · Chạy/dừng | Điền hai toán hạng DPLSY, giữ rung gốc. | Phân biệt tần số và tổng xung, nhận ra điều kiện tự giữ/kết thúc. |
-| T01 · Hai test | Thử Test 1 quay thuận một vòng 10 RPM. Test 2 quay thuận rồi ngược 180°, 5 RPM mỗi pha. | Dùng kết quả Unity. Giữ mốc E0 qua hai pha, chờ Unity ghi nhận pha A trước khi sang pha B. |
+| # | Module | Kiến thức chính | Bài tập bắt buộc |
+| --- | --- | --- | --- |
+| 1 | Từ HMI Bài 1 đến MAIN | Mỗi nút HMI Bài 1 là một ô nhớ MAIN (D146, D112+M4, D114+M5, M2/M8, M1, M17); đọc rung: thường mở, thường đóng, VÀ, HOẶC; cách đọc một lệnh (tên, nguồn, đích; D là ô nhớ, K là hằng số); vòng quét | Ghép 5 nút HMI với địa chỉ; bật/tắt bit tìm 3 tổ hợp làm rung Step 0 thông |
+| 2 | Chiều quay | OUT, SET, RST; Step 21/25 chọn chiều qua Y001; vì sao phải SET/RST | 1 câu dự đoán |
+| 3 | Tốc độ | RPM → Hz, 5000 xung/vòng; MUL D146 K5000 D150, DDIV D150 K60 D128 (10 RPM → 833, 5 RPM → 416) | Dự đoán số xung/giây; ghép lệnh DDIV |
+| 4 | Số vòng và góc | M4/M5 cùng ghi D104; 1 vòng = 5000 xung, 180° = 2500 xung | Dự đoán D110; tìm lỗi K60/K360 |
+| 5 | Chạy và dừng | DPLSY D100 D110 Y000; M11 tự duy trì; M8029 kết thúc; D110 = 0 không phát xung | 1 câu dự đoán |
+| 6 | GX Works2 từng bước | 12 bước có ảnh khoanh đỏ: Guacamole, mở dự án, MAIN, Build, COM3, Connection Destination, Serial USB, Connection Test, Write to PLC, Monitor, Modify Value | Đi hết 12 bước (mỗi bước có "ở đâu", "đúng khi", "nếu không thấy") |
+| 7 | Chạy Test 1 và Test 2 | Trình tự: đặt số → chọn chiều và chế độ → bắt đầu chấm trên Unity → M1; Test 2 pha A/B, không reset encoder; bảng tự kiểm D100/D110 | Sắp đúng thứ tự thao tác Test 1 |
 
-**Vai trò AI.** Nút Giải thích dễ hiểu hỗ trợ câu hỏi về lý do và ví dụ. Nút Giúp em kiểm tra đưa ngữ cảnh mô-đun và lệnh đang chọn sang Tutor. Với D100 bằng 0, AI giúp đọc các giá trị trung gian người học cung cấp. Cách đoán lỗi từ một ảnh GX Works2 hoặc một frame telemetry nằm ngoài chức năng.
+**Vai trò AI.** Mỗi bài tập có nút "Hỏi AI" gửi kèm module, bài tập, câu trả lời vừa chọn, mức gợi ý và bước GX Works2 đang làm. AI gợi ý khi sinh viên sai, chưa đưa đáp án ngay; giải thích lệnh theo khuôn 5 phần; không đoán địa chỉ không có trong MAIN. Chi tiết: [AI_V2.md](AI_V2.md).
 
-**Tài liệu thực hành.** [Mapping Ladder sinh viên](LADDER_STUDENT_MAPPING.md) đối chiếu sáu vị trí và cách tạo bản luyện tập. [Mẫu tốc độ](bai2-mau-ladder-toc-do.md) dành cho người lần đầu đọc nhóm tính. [Câu hỏi kiểm tra](bai2-cau-hoi-kiem-tra.md) dành cho đánh giá Tutor. [Tài liệu nguồn](SOURCE_REGISTER.md) và [mục cần nghiệm thu](PENDING_VERIFICATION.md) phân biệt nội dung đã xác minh với kết quả cần chạy trên trạm.
+**Tài liệu liên quan.** [Mapping Ladder sinh viên](LADDER_STUDENT_MAPPING.md), [Mẫu tốc độ](bai2-mau-ladder-toc-do.md), [Câu hỏi kiểm tra](bai2-cau-hoi-kiem-tra.md), [Tài liệu nguồn](SOURCE_REGISTER.md), [Mục cần nghiệm thu](PENDING_VERIFICATION.md).

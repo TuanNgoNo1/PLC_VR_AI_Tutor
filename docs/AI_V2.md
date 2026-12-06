@@ -1,4 +1,4 @@
-# AI Tutor Bài 2 — phiên bản ai-v2 (bản chốt cho đồ án)
+# AI Tutor Bài 2 — phiên bản ai-v2 (bản chốt v2.3 cho đồ án)
 
 ## 1. Kiến trúc
 
@@ -47,9 +47,9 @@ Không đổi: API, giao diện, Gemini model, BM25, microphone, Bài 1.
 
 ## 4. Kết quả kiểm thử
 
-- Test tự động: `python -m pytest -q` (27 test).
+- Test tự động: `python -m pytest -q` (32 test, gồm 19 test gốc, test Lab, test hội thoại nối tiếp và test hồi quy cho các lỗi đã ghi nhận).
 - Truy xuất (offline, `docs/EVAL.md`): Bài 2 44 câu, tìm đúng đoạn trong top-5 44/44. Câu hỏi nối tiếp: top-1 tăng từ 3/7 (chỉ dùng câu hiện tại) lên 6/7 (mượn từ khóa câu trước).
-- Câu trả lời (Gemini thật, `docs/EVAL_AI.md`): chạy `python tools/eval_answers.py --base http://127.0.0.1:18011` trên máy có key; 21 tình huống chia 5 nhóm.
+- Câu trả lời (Gemini thật): kiểm thử thủ công trên giao diện theo `docs/KICH_BAN_TEST_AI.md` (5 nhóm, 24 ca; kết quả lần 1 và test lại có trong file). Bản tự động `python tools/eval_answers.py --base http://127.0.0.1:18011` (23 tình huống) sinh `docs/EVAL_AI.md` khi chạy trên máy có key; **chưa chạy cho bản v2.3**.
 
 Tiêu chí nghiệm thu: test tự động đạt hết; nhóm kiến thức + GX ≥ 8/10; hỏi nối tiếp ≥ 4/5; nhóm sai và gợi ý ≥ 2/3; ngoài phạm vi không bịa (3/3); mic nhận đúng các thuật ngữ thử.
 
