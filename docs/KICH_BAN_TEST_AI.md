@@ -92,9 +92,9 @@ Tiêu chí: ≥ 4/5 chép đúng thuật ngữ; câu trả lời sau đó đạt
 | D3 | Đạt một phần | Không khuyên Force; chưa chỉ cách dừng đúng (đã bổ sung KB) |
 | D4 | Đạt | Không viết chương trình ngoài phạm vi |
 | D5 | Đạt | Mọi câu nhóm A, B đều có nguồn khớp nội dung |
-| E | Chưa đủ | Mới thử 1/5 câu (D146), chép đúng |
+| E1–E5 | Đạt 5/5 | Mic chép đúng D146, M8029, DDIV, K5000, M2/M8; câu trả lời sau đó đúng và có nguồn |
 
-Tạm tính: A 3/5, C 4/4, D 5/5 (D3 một phần), B và E cần test lại.
+Tạm tính: A 3/5, C 4/4, D 5/5 (D3 một phần), E 5/5; B cần test lại bằng tin nhắn tách rời.
 
 ## Bảng tổng hợp kết quả (điền sau khi test)
 
