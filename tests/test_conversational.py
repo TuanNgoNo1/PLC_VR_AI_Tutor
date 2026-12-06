@@ -1,0 +1,37 @@
+from pathlib import Path
+
+from server.real_tutor import BAI2_TUTOR
+from server.retrieval import build_indexes, is_follow_up
+from server.schemas import ChatRequest
+
+ROOT = Path(__file__).resolve().parents[1]
+INDEX = build_indexes(ROOT / "kb")["bai2"]
+
+
+def ids(question, previous=None, **context):
+    request = ChatRequest(lesson_id="bai2", session_id="t", question=question, context=context or None)
+    return [chunk.id for chunk in INDEX.search(request, "", previous)]
+
+
+def test_follow_up_detection():
+    assert is_follow_up("thế còn D114?") and is_follow_up("nó có mấy toán hạng?") and is_follow_up("bấm ở đâu?")
+    assert not is_follow_up("Lệnh DPLSY trong MAIN có những toán hạng nào và dùng để làm gì?")
+
+
+def test_follow_up_borrows_previous_question():
+    assert ids("bấm ở đâu để mở?", ["Modify Value dùng để làm gì?"])[0] == "B2-GX-006"
+    assert ids("nếu báo lỗi thì sao?", ["Connection Test làm thế nào?"])[0] == "B2-GX-004"
+
+
+def test_specific_follow_up_keeps_own_terms():
+    assert ids("còn DDIV thì sao?", ["Lệnh MUL dùng để làm gì?"])[0] == "B2-INS-002"
+
+
+def test_gx_step_context_steers_retrieval():
+    state = {"gx_step": "9/12: Connection Test", "gx_where": "Transfer Setup Connection1"}
+    assert "B2-GX-004" in ids("Em bị kẹt ở bước này", practice_state=state)[:2]
+
+
+def test_tutor_prompt_has_pedagogy_and_safety():
+    for phrase in ("CHƯA đưa đáp án", "KHUÔN GIẢI THÍCH LỆNH", "gx_step", "Force"):
+        assert phrase in BAI2_TUTOR
