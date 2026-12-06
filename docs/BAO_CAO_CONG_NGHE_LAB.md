@@ -88,3 +88,16 @@ Tuấn xác nhận gửi câu hỏi và đoạn kho kiến thức PLC lên Gemin
 Caddyfile production có matcher Tutor và backup, nhưng lệnh truy vấn tiến trình qua phiên Codex vẫn chạy với Windows integrity level Medium. Nhóm Administrators hiện `deny only`; WMI không trả ExecutablePath hoặc CommandLine, và Windows tiếp tục từ chối kết thúc PID 7648. Không có dịch vụ Windows Caddy đã đăng ký. Bản sao staging giới hạn ở loopback cổng 18080, dùng lại các route production, trả HTTP 200 cho Tutor, quyền Lab, GX Works2, Unity, camera và telemetry. Kết quả staging không thay thế xác minh production sau restart.
 
 Chưa chụp được ảnh giao diện. Edge headless bị Windows chặn tạo tiến trình/IPC trong sandbox; site production cũng chưa nạp matcher. Cần khởi chạy lại Caddy trong phiên có token Administrator thực sự, sau đó nghiệm thu panel và chụp ảnh từ URL site.
+## Hoàn tất sau khi chủ máy dừng Caddy
+
+Sau khi Tuấn kết thúc tiến trình Caddy cũ trong Task Manager, Caddy được khởi động lại bằng Caddyfile production đã validate. Tiến trình mới dùng executable Caddy 2.11.4, lệnh `run --config Caddyfile --adapter caddyfile` và thư mục làm việc là thư mục chứa Caddyfile. Thông tin `ExecutablePath`, `CommandLine` và thư mục làm việc của tiến trình cũ không lấy được trước khi tiến trình bị kết thúc vì token công cụ ở mức Medium. Caddy hiện vẫn là tiến trình console, chưa cài thành Windows service.
+
+GET qua site production nội bộ và public trả HTTP 200 cho trang gốc, `/gxworks2/`, `/unity/demo-Bai2/index.html`, `/cam1/`, `/rs485/telemetry`, `/rs485/health`, `/gateway_status/mode.json`, `/tutor/` và asset `lab.js`. `/tutor-api/v1/lab-access` trả JSON `authorized: true`. Câu hỏi `D146 là gì?` qua Tutor API production trả HTTP 200 ở chế độ Gemini thật, có một nguồn tham chiếu. Chi tiết câu trả lời và nguồn được giữ ngoài tài liệu public.
+
+Telemetry endpoint trả HTTP 200 và payload gateway ở trạng thái đồng bộ tại lần GET. Chỉ đọc GET, không gửi lệnh điều khiển PLC. `/cam1/snapshot.jpg` trả HTTP 200 `image/jpeg`. Chưa có ảnh giao diện ba panel. Edge không tạo được cửa sổ trong môi trường công cụ hiện tại, nên chưa xác nhận các iframe đã render bằng trình duyệt; route và tài sản được kiểm tra qua HTTP.
+
+Micro không dùng được tại site HTTP public vì `getUserMedia()` chỉ hoạt động trong secure context như HTTPS hoặc localhost ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)).
+
+## Đề xuất tự khởi động Caddy
+
+Đề xuất cài Caddy bằng WinSW thành Windows service với chế độ Automatic, thư mục làm việc chỉ định, log xoay vòng và restart khi tiến trình lỗi. Chạy service bằng tài khoản giới hạn quyền đọc Caddyfile và các thư mục nội dung. Đề xuất này chưa được triển khai. Caddyfile hiện tắt admin API; vì vậy `caddy reload` không dùng được. Có thể giữ `admin off` và cập nhật bằng restart service, hoặc sau khi được duyệt chỉ bật admin endpoint trên loopback để dùng reload. Caddy hỗ trợ WinSW và `sc.exe` cho Windows service ([Caddy service docs](https://caddyserver.com/docs/running), [WinSW XML config](https://github.com/winsw/winsw/blob/v3/docs/xml-config-file.md), [Caddy admin option](https://caddyserver.com/docs/caddyfile/options)).
