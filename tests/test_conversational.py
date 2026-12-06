@@ -35,3 +35,14 @@ def test_gx_step_context_steers_retrieval():
 def test_tutor_prompt_has_pedagogy_and_safety():
     for phrase in ("CHƯA đưa đáp án", "KHUÔN GIẢI THÍCH LỆNH", "gx_step", "Force"):
         assert phrase in BAI2_TUTOR
+
+
+def test_reformat_request_reuses_last_real_question():
+    first = "D146 M2 M8029 DDIV K5000 M1 M18 M20 M2"
+    expected = ids(first)
+    assert ids("trình bày dễ theo dõi hơn", [first]) == expected
+    assert ids("trình bày theo gạch đầu dòng ấy", [first, "trình bày dễ theo dõi hơn"]) == expected
+
+
+def test_prompt_forbids_guessing_unknown_addresses():
+    assert "không có trong MAIN" in BAI2_TUTOR and "TRÌNH BÀY LẠI" in BAI2_TUTOR

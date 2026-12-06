@@ -15,8 +15,20 @@ FOLLOW_UP = re.compile(
     r"ý là|y la|nghĩa là|nghia la|giải thích thêm|giai thich them|ví dụ|vi du|tiếp|tiep|chi tiết|chi tiet)\b",
     re.IGNORECASE,
 )
+# Yêu cầu trình bày lại câu trả lời trước ("gạch đầu dòng", "dễ hiểu hơn"…): không mang nội dung mới,
+# phải truy xuất theo câu hỏi có nội dung gần nhất.
+META = re.compile(
+    r"(trình bày|trinh bay|viết lại|viet lai|gạch đầu dòng|gach dau dong|dễ hiểu|de hieu|dễ theo dõi|de theo doi|"
+    r"ngắn gọn|ngan gon|ngắn hơn|ngan hon|chi tiết hơn|chi tiet hon|tóm tắt|tom tat|giải thích lại|giai thich lai|"
+    r"rõ hơn|ro hon|dạng bảng|dang bang|liệt kê|liet ke|nói lại|noi lai|đơn giản hơn|don gian hon)",
+    re.IGNORECASE,
+)
 PRACTICE_KEYS = ("module_title", "exercise_id", "gx_step", "gx_where")
 SPECIFIC = re.compile(r"^(?:[dmxyck]\d+|k\d+|h[0-9a-f]+|ddiv|div|dmov|mov|mul|dmul|dplsy|plsy|set|rst|out|com\d)$")
+
+
+def is_meta(question: str) -> bool:
+    return bool(META.search(question)) and not any(SPECIFIC.match(term) for term in tokens(question))
 
 
 def is_follow_up(question: str) -> bool:
@@ -99,8 +111,12 @@ class BM25:
         # Câu nối tiếp đã nêu địa chỉ hoặc tên lệnh riêng ("còn DDIV thì sao?") thì tự đủ để truy xuất;
         # lịch sử vẫn được gửi cho Gemini để hiểu ý.
         own = any(SPECIFIC.match(term) for term in question_terms)
-        if previous_questions and not own and is_follow_up(request.question):
-            for weight, previous in zip((0.6, 0.3), reversed(previous_questions[-2:])):
+        anchors = [q for q in (previous_questions or []) if not is_meta(q)][-2:]
+        if anchors and is_meta(request.question):
+            # Trình bày lại: truy xuất như hỏi lại câu có nội dung gần nhất.
+            question_terms = set(tokens(anchors[-1]))
+        elif anchors and not own and is_follow_up(request.question):
+            for weight, previous in zip((0.6, 0.3), reversed(anchors)):
                 for term in tokens(previous):
                     if term not in question_terms:
                         weights[term] = max(weights.get(term, 0), weight)
