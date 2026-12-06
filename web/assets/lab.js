@@ -45,24 +45,31 @@ export function unityScore(event, origin, frame) {
   return {score: message.score, submitted: true};
 }
 
+let lastLive = null;
+export function latestTelemetry() {
+  return lastLive && liveFrame(lastLive) ? {
+    running: lastLive.running, setSpeedRpm: lastLive.setSpeedRpm, speedRpm: lastLive.speedRpm,
+    encoderCount: lastLive.encoderCount, timestamp: lastLive.timestamp
+  } : null;
+}
+
 function renderTelemetry(frame) {
   const live = liveFrame(frame);
+  lastLive = live ? frame : null;
   find("unity-status").textContent = live ? "Dữ liệu mới" : "Chưa có dữ liệu mới";
   find("set-rpm").textContent = live ? frame.setSpeedRpm.toFixed(1) + " RPM" : "—";
   find("actual-rpm").textContent = live ? frame.speedRpm.toFixed(1) + " RPM" : "—";
   find("encoder").textContent = live ? String(frame.encoderCount) : "—";
 }
 
+const WAIT = "Chờ cấp quyền Lab";
 function showLab(isLab) {
   document.body.classList.toggle("lab-mode", isLab);
-  find("editor-title").textContent = isLab ? "GX Works2" : "Ladder · luyện tập offline";
-  find("simulation-title").textContent = isLab ? "Unity và telemetry" : "Mô phỏng học tập";
-  find("reference-title").textContent = isLab ? "Camera" : "Bảng tra địa chỉ";
-  find("reference-icon").setAttribute("href", isLab ? "#i-camera" : "#i-bookmark");
-  for (const id of ["unity-placeholder", "camera-placeholder"]) find(id).hidden = isLab;
+  for (const id of ["gx-wait", "unity-wait", "camera-wait"]) find(id).hidden = isLab;
   for (const element of document.querySelectorAll(".lab-only")) element.hidden = !isLab;
   if (!isLab) {
-    find("unity-status").textContent = "Mô phỏng – không phải dữ liệu trạm";
+    for (const id of ["gx-status", "unity-status", "camera-status"]) find(id).textContent = WAIT;
+    lastLive = null;
     document.dispatchEvent(new Event("tutor:lab-closed"));
   }
 }
@@ -74,10 +81,14 @@ export async function startLab() {
       return response.ok && (await response.json()).authorized === true;
     } catch { return false; }
   };
-  if (!await checkAccess()) return;
+  if (!await checkAccess()) {
+    find("lab-status").textContent = "Lab · chờ cấp quyền";
+    return;
+  }
 
-  find("lab-status").textContent = "Lab Mode · Phiên được cấp quyền";
-  find("program-mode").textContent = "Phiên GX Works2";
+  find("lab-status").textContent = "Lab · đã cấp quyền";
+  find("lab-status").classList.add("ok");
+  find("gx-status").textContent = "Phiên GX Works2";
   showLab(true);
   document.dispatchEvent(new Event("tutor:lab-opened"));
   const gx = mount("gx");
@@ -86,7 +97,7 @@ export async function startLab() {
   gxLink.target = "_blank";
   gxLink.rel = "noopener noreferrer";
   gxLink.textContent = "Mở GX Works2 ở tab riêng";
-  find("program-mode").replaceChildren(gxLink);
+  find("gx-status").replaceChildren(gxLink);
   const unity = mount("unity");
   mount("camera");
   find("camera-status").textContent = "Đã nhúng trang camera";
@@ -117,11 +128,10 @@ export async function startLab() {
         find(key + "-frame").replaceChildren();
         find(key + "-frame").hidden = true;
       }
-      find("lab-status").textContent = "Tutor Mode · Phiên Lab đã đóng";
-      find("program-mode").textContent = "Luyện tập offline";
+      find("lab-status").textContent = "Lab · phiên đã đóng";
+      find("lab-status").classList.remove("ok");
       for (const id of ["unity-score", "lms-status"]) find(id).hidden = true;
       gatewayStatus.hidden = true;
-      find("camera-status").textContent = "Chưa kết nối";
       renderTelemetry(null);
       showLab(false);
       return;

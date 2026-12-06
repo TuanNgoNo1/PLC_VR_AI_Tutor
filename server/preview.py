@@ -8,7 +8,7 @@ _GET = {
     "/tutor", "/tutor/", "/tutor-api/health", "/tutor-api/v1/lab-access",
     "/tutor/assets/tutor.css", "/tutor/assets/tutor.js", "/tutor/assets/lessons.js",
     "/tutor/assets/layout.js", "/tutor/assets/lab.js", "/tutor/assets/voice.js",
-    "/tutor/assets/pcm-worklet.js",
+    "/tutor/assets/pcm-worklet.js", "/tutor/assets/course.js", "/tutor/assets/course.css",
 }
 _POST = {"/tutor-api/v1/chat", "/tutor-api/v1/transcribe"}
 

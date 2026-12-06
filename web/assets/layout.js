@@ -1,11 +1,6 @@
-const defaults = {left: 30, right: 28, lesson: 56, monitor: 53};
-const presets = {
-  default: defaults,
-  learn: {left: 39, right: 23, lesson: 49, monitor: 53},
-  code: {left: 25, right: 23, lesson: 58, monitor: 54},
-  monitor: {left: 25, right: 39, lesson: 52, monitor: 63}
-};
-const layoutKey = "pdtwin-bai2-v3-layout";
+// Bố cục hai chế độ: Học (Học + AI, ba panel Lab thu gọn) và Thực hành (đủ năm panel, đổi kích thước).
+const layoutKey = "pdtwin-bai2-v4-layout";
+const defaults = {mode: "learn", learn: 64, left: 34, right: 30, lesson: 60, monitor: 55};
 
 export function load(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
@@ -14,104 +9,96 @@ export function load(key, fallback) {
 
 export function save(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); }
-  catch { /* Storage can be disabled in private or embedded contexts. */ }
+  catch { /* Storage có thể bị tắt trong chế độ riêng tư hoặc khi nhúng. */ }
 }
 
-export function setupLayout() {
+export function setupLayout(onMode = () => {}) {
+  const body = document.body;
   const workspace = document.querySelector("#workspace");
-  const stacks = {
-    lesson: document.querySelector("#lesson-stack"),
-    monitor: document.querySelector("#monitor-stack")
-  };
-  const handles = [...document.querySelectorAll("[data-resize]")];
-  const buttons = [...document.querySelectorAll("[data-preset]")];
-  const sizes = {...defaults};
-  const saved = load(layoutKey, {});
-  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+  const lessonStack = document.querySelector("#lesson-stack");
+  const monitorStack = document.querySelector("#monitor-stack");
+  const lessonHandle = document.querySelector('[data-resize="lesson"]');
+  const sizes = Object.assign({...defaults}, load(layoutKey, {}));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const learn = () => sizes.mode === "learn";
 
-  function change(key, value) {
-    if (!Number.isFinite(value)) return;
-    const vertical = key === "left" || key === "right";
-    const opposite = key === "left" ? "right" : "left";
-    sizes[key] = vertical ? clamp(value, 21, 74 - sizes[opposite]) : clamp(value, 33, 68);
+  function apply() {
+    sizes.learn = clamp(sizes.learn, 40, 78);
+    sizes.left = clamp(sizes.left, 20, 55);
+    sizes.right = clamp(sizes.right, 18, 75 - sizes.left);
+    sizes.lesson = clamp(sizes.lesson, 30, 75);
+    sizes.monitor = clamp(sizes.monitor, 25, 75);
     workspace.style.setProperty("--left", sizes.left + "fr");
     workspace.style.setProperty("--right", sizes.right + "fr");
     workspace.style.setProperty("--center", (100 - sizes.left - sizes.right) + "fr");
-    for (const [panel, stack] of Object.entries(stacks)) {
-      stack.style.setProperty("--top", sizes[panel] + "fr");
-      stack.style.setProperty("--bottom", (100 - sizes[panel]) + "fr");
-    }
-    for (const handle of handles) {
-      const id = handle.dataset.resize;
-      const isColumn = id === "left" || id === "right";
-      handle.setAttribute("aria-valuemin", isColumn ? "21" : "33");
-      handle.setAttribute("aria-valuemax", isColumn ? String(Math.round(74 - sizes[id === "left" ? "right" : "left"])) : "68");
-      handle.setAttribute("aria-valuenow", String(Math.round(sizes[id])));
-    }
-    for (const button of buttons) {
-      const preset = presets[button.dataset.preset];
-      button.setAttribute("aria-pressed", String(Object.keys(preset).every((key) => sizes[key] === preset[key])));
+    const top = learn() ? sizes.learn : sizes.lesson;
+    lessonStack.style.setProperty("--top", top + "fr");
+    lessonStack.style.setProperty("--bottom", (100 - top) + "fr");
+    monitorStack.style.setProperty("--top", sizes.monitor + "fr");
+    monitorStack.style.setProperty("--bottom", (100 - sizes.monitor) + "fr");
+    lessonHandle.setAttribute("aria-orientation", learn() ? "vertical" : "horizontal");
+    for (const h of document.querySelectorAll("[data-resize]")) {
+      const k = h.dataset.resize === "lesson" && learn() ? "learn" : h.dataset.resize;
+      h.setAttribute("aria-valuenow", String(Math.round(sizes[k])));
     }
   }
 
-  for (const key of Object.keys(defaults)) {
-    if (Number.isFinite(saved[key])) sizes[key] = saved[key];
+  function setMode(mode) {
+    closePanel();
+    sizes.mode = mode === "practice" ? "practice" : "learn";
+    body.classList.toggle("mode-learn", learn());
+    body.classList.toggle("mode-practice", !learn());
+    for (const b of document.querySelectorAll("[data-mode]")) b.setAttribute("aria-pressed", String(b.dataset.mode === sizes.mode));
+    apply();
+    save(layoutKey, sizes);
+    onMode(sizes.mode);
   }
-  sizes.left = clamp(sizes.left, 21, 53);
-  sizes.right = clamp(sizes.right, 21, 74 - sizes.left);
-  for (const key of Object.keys(defaults)) change(key, sizes[key]);
-  for (const handle of handles) {
-    const key = handle.dataset.resize;
-    const column = key === "left" || key === "right";
-    const sign = key === "right" ? -1 : 1;
+
+  for (const handle of document.querySelectorAll("[data-resize]")) {
     let drag = null;
+    const keyOf = () => handle.dataset.resize === "lesson" && learn() ? "learn" : handle.dataset.resize;
+    const horizontalDrag = () => ["left", "right", "learn"].includes(keyOf());
+    const host = () => ({left: workspace, right: workspace, learn: lessonStack, lesson: lessonStack, monitor: monitorStack})[keyOf()];
     handle.addEventListener("pointerdown", (event) => {
       if (event.button !== 0 || drag) return;
-      const rect = (column ? workspace : stacks[key]).getBoundingClientRect();
-      drag = {start: column ? event.clientX : event.clientY, span: column ? rect.width : rect.height, initial: sizes[key]};
+      const rect = host().getBoundingClientRect(), x = horizontalDrag();
+      drag = {start: x ? event.clientX : event.clientY, span: x ? rect.width : rect.height, initial: sizes[keyOf()], key: keyOf()};
       handle.setPointerCapture(event.pointerId);
-      document.body.classList.add("dragging");
-      handle.classList.add("is-dragging");
+      body.classList.add("dragging"); handle.classList.add("is-dragging");
     });
     handle.addEventListener("pointermove", (event) => {
       if (!drag) return;
-      const point = column ? event.clientX : event.clientY;
-      change(key, drag.initial + sign * 100 * (point - drag.start) / drag.span);
+      const sign = drag.key === "right" ? -1 : 1;
+      const point = horizontalDrag() ? event.clientX : event.clientY;
+      sizes[drag.key] = drag.initial + sign * 100 * (point - drag.start) / drag.span;
+      apply();
     });
     handle.addEventListener("lostpointercapture", () => {
-      drag = null;
-      document.body.classList.remove("dragging");
-      handle.classList.remove("is-dragging");
-      save(layoutKey, sizes);
+      drag = null; body.classList.remove("dragging"); handle.classList.remove("is-dragging"); save(layoutKey, sizes);
     });
     handle.addEventListener("keydown", (event) => {
-      const keys = column ? ["ArrowLeft", "ArrowRight"] : ["ArrowUp", "ArrowDown"];
+      const x = horizontalDrag(), keys = x ? ["ArrowLeft", "ArrowRight"] : ["ArrowUp", "ArrowDown"];
       if (!keys.includes(event.key)) return;
       event.preventDefault();
-      change(key, sizes[key] + (event.key === keys[0] ? -2 : 2) * sign);
-      save(layoutKey, sizes);
-    });
-  }
-  for (const button of buttons) {
-    button.addEventListener("click", () => {
-      Object.assign(sizes, presets[button.dataset.preset]);
-      change("left", sizes.left);
-      save(layoutKey, sizes);
+      const k = keyOf(), sign = k === "right" ? -1 : 1;
+      sizes[k] += (event.key === keys[0] ? -2 : 2) * sign; apply(); save(layoutKey, sizes);
     });
   }
 
-  const expanders = document.querySelectorAll("[data-expand]");
-  let expanded;
+  // Phóng to / thu nhỏ panel. Panel giữ nguyên trong DOM nên không mất tiến độ, hội thoại hay iframe.
+  let expanded = null;
   function closePanel() {
     if (!expanded) return;
-    document.getElementById(expanded.dataset.expand).classList.remove("expanded");
-    expanded.querySelector("use").setAttribute("href", "#i-expand");
-    expanded.setAttribute("aria-pressed", "false");
-    expanded.setAttribute("aria-label", expanded.title);
-    expanded.focus();
+    const button = expanded;
     expanded = null;
+    document.getElementById(button.dataset.expand).classList.remove("expanded");
+    workspace.classList.remove("has-expanded");
+    button.querySelector("use").setAttribute("href", "#i-expand");
+    button.setAttribute("aria-pressed", "false");
+    button.setAttribute("aria-label", button.title);
+    button.focus({preventScroll: true});
   }
-  for (const button of expanders) {
+  for (const button of document.querySelectorAll("[data-expand]")) {
     button.setAttribute("aria-pressed", "false");
     button.addEventListener("click", () => {
       const same = expanded === button;
@@ -119,14 +106,24 @@ export function setupLayout() {
       if (same) return;
       expanded = button;
       document.getElementById(button.dataset.expand).classList.add("expanded");
+      workspace.classList.add("has-expanded");
       button.querySelector("use").setAttribute("href", "#i-close");
       button.setAttribute("aria-pressed", "true");
       button.setAttribute("aria-label", "Thu nhỏ panel");
-      button.focus();
+    });
+  }
+  // Bấm vào thanh tiêu đề của panel Lab đang thu gọn cũng mở nó.
+  for (const head of document.querySelectorAll(".lab-panel .panel-head")) {
+    head.addEventListener("click", (event) => {
+      if (!learn() || event.target.closest("button, a")) return;
+      head.querySelector("[data-expand]").click();
     });
   }
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !document.querySelector("dialog[open]")) closePanel();
   });
+  for (const b of document.querySelectorAll("[data-mode]")) b.addEventListener("click", () => setMode(b.dataset.mode));
   document.querySelector("#open-help").addEventListener("click", () => document.querySelector("#help-dialog").showModal());
+  setMode(sizes.mode);
+  return {setMode, mode: () => sizes.mode};
 }
