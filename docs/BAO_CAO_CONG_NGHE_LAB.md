@@ -49,13 +49,15 @@ Trong luồng điều khiển, RDP kết thúc ở máy có GX Works2; phần m�
 
 | Hạng mục | Kết quả |
 |---|---|
-| Tutor | Tutor Mode đã kiểm thử riêng trên máy chủ. |
+| Tutor | Tutor Mode đã kiểm thử qua Caddy staging loopback. Trên Caddy production, `/tutor/` hiện trả HTML SPA Spring Boot và `/tutor-api/v1/lab-access` cũng trả HTML, chưa phải dịch vụ Tutor hoặc JSON. |
 | Công tắc Lab | Có test cho mặc định tắt, giá trị 0 và 1, và preview giữ đóng. |
 | GX Works2 | Điểm vào phản hồi khi kiểm tra độc lập; chưa nghiệm thu ca trong Tutor HTTPS. |
 | Unity | Điểm vào WebGL phản hồi; chưa nghiệm thu iframe HTTPS, build cũ còn URL HTTP. |
 | Camera | Trang quan sát phản hồi độc lập; chưa nghiệm thu panel HTTPS. |
 | Telemetry | GET đọc được độc lập; chưa nghiệm thu luồng WebGL HTTPS. |
 | Điểm Unity | Chưa chạy ca hoặc nộp điểm từ Tutor. |
-| Bài 1 | Không triển khai thay đổi production trong lượt kiểm tra. |
+| Bài 1 | Route gốc qua Caddy production vẫn trả HTTP 200 sau kiểm tra staging; không triển khai thay đổi production trong lượt kiểm tra. |
 
 Không có lịch tự bật Lab. Quản trị viên giữ công tắc tắt ngoài buổi và cho tới khi xác minh được môi trường truy cập thiết bị phù hợp.
+
+Kiểm tra live bằng GET ngày 07/12/2026 xác nhận các route /gxworks2/, /unity/demo-Bai2/index.html, /cam1/, /rs485/telemetry, /rs485/health và /gateway_status/mode.json phản hồi HTTP 200. Caddy production chưa có matcher Tutor. Chưa xác minh HTTPS hoặc đường ghi điểm từ Unity về hệ thống bài giao.
