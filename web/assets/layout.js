@@ -1,6 +1,6 @@
 // Bố cục hai chế độ: Học (Học + AI, ba panel Lab thu gọn) và Thực hành (đủ năm panel, đổi kích thước).
-const layoutKey = "pdtwin-bai2-v4-layout";
-const defaults = {mode: "learn", learn: 64, left: 34, right: 30, lesson: 60, monitor: 55};
+const layoutKey = "pdtwin-bai2-v8-layout";
+const defaults = {mode: "learn", learn: 64, left: 27, right: 29, lesson: 62, monitor: 64};
 
 export function load(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }

@@ -1,7 +1,7 @@
-import {mountCourse} from "./course.js?v=8";
-import {setupLayout} from "./layout.js?v=8";
-import {recordMono, MAX_SECONDS} from "./voice.js?v=8";
-import {startLab, latestTelemetry} from "./lab.js?v=8";
+import {mountCourse} from "./course.js?v=9";
+import {setupLayout} from "./layout.js?v=9";
+import {recordMono, MAX_SECONDS} from "./voice.js?v=9";
+import {startLab, latestTelemetry} from "./lab.js?v=9";
 
 const get = (id) => document.getElementById(id);
 // crypto.randomUUID chỉ có trên HTTPS/localhost; trang Lab chạy HTTP nên cần phương án dự phòng.
