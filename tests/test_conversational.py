@@ -46,3 +46,25 @@ def test_reformat_request_reuses_last_real_question():
 
 def test_prompt_forbids_guessing_unknown_addresses():
     assert "không có trong MAIN" in BAI2_TUTOR and "TRÌNH BÀY LẠI" in BAI2_TUTOR
+def test_no_evidence_names_missing_addresses():
+    from server.real_tutor import bai2_no_evidence
+    chunks = INDEX.search(ChatRequest(lesson_id="bai2", session_id="t", question="M18 và M20 dùng để làm gì trong MAIN?"))
+    msg = bai2_no_evidence("M18 và M20 dùng để làm gì trong MAIN?", chunks)
+    assert "M18, M20" in msg and "không đoán" in msg
+    assert "ngoài phạm vi" in bai2_no_evidence("Viết chương trình đèn giao thông", [])
+
+
+def test_reformat_targets_last_real_answer():
+    from server.real_tutor import reformat_target
+    history = [("Test 2 thao tác thế nào?", "Test 2: ..."), ("D146 M2 M8029 M18", "- D146: tốc độ"),
+               ("trình bày dễ theo dõi hơn", "- D146 ...")]
+    request = ChatRequest(lesson_id="bai2", session_id="t", question='"trình bày theo gạch đầu dòng ấy"')
+    assert reformat_target(request, history) == "- D146: tốc độ"
+    assert reformat_target(ChatRequest(lesson_id="bai2", session_id="t", question="D114 là gì?"), history) is None
+
+
+def test_js_served_as_javascript():
+    from fastapi.testclient import TestClient
+    from server.main import app
+    response = TestClient(app).get("/tutor/assets/tutor.js")
+    assert response.headers["content-type"].startswith("text/javascript")

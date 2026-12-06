@@ -1,5 +1,6 @@
 import json
 import logging
+import mimetypes
 import os
 import wave
 from collections import defaultdict, deque
@@ -17,6 +18,10 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
 from .gemini import Gemini
+
+# Windows lấy MIME từ registry, có máy trả .js là text/plain khiến trình duyệt chặn module script (trang trắng).
+for _ext, _type in ((".js", "text/javascript"), (".mjs", "text/javascript"), (".css", "text/css"), (".svg", "image/svg+xml")):
+    mimetypes.add_type(_type, _ext)
 from .bai1_rules import before_retrieval, wiring_table
 from .real_tutor import answer_chat
 from .retrieval import build_indexes
