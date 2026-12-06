@@ -268,10 +268,14 @@ ${sec("Ghép", "Nút HMI nào ghi vào đâu?", `<div id="h-map" class="ex"></di
 <details><summary>Xem bảng đầy đủ</summary><div class="tscroll"><table class="res"><tr><th>Nút HMI Bài 1</th><th>Ô nhớ trong MAIN</th><th>Ý nghĩa</th></tr>${HMI.map(([a, b, c]) => `<tr><td>${a}</td><td class="mono">${b}</td><td>${c}</td></tr>`).join("")}</table></div>
 <p class="note">M là bit (ON/OFF). D là thanh ghi chứa số. K là hằng số, ví dụ K5000 là con số 5000.</p></details>`)}
 ${sec("Đọc Ladder", "Ba quy tắc là đủ", `
-<ul class="tight"><li>Tiếp điểm <b>thường mở</b> <span class="mono">─| |─</span>: thông khi bit ON.</li><li>Tiếp điểm <b>thường đóng</b> <span class="mono">─|/|─</span>: thông khi bit OFF.</li><li>Nối tiếp = <b>VÀ</b>, song song = <b>HOẶC</b>. Rung thông thì lệnh bên phải chạy.</li></ul>
+<ul class="tight"><li>Tiếp điểm <b>thường mở</b> <span class="mono">─| |─</span>: thông khi bit ON.</li><li>Tiếp điểm <b>thường đóng</b> <span class="mono">─|/|─</span>: thông khi bit OFF.</li><li>Nối tiếp = <b>VÀ</b>, song song = <b>HOẶC</b>. Rung thông thì <b>cuộn dây hoặc lệnh</b> bên phải được thực hiện.</li></ul>
 <p>Rung đầu tiên của MAIN (Step 0) đọc là <b>(M1 HOẶC M11) VÀ KHÔNG M8029</b>. M1 là nút START, M8029 bật khi phát đủ xung hoặc khi bấm STOP.</p>
 <p class="q">Bật/tắt các bit để tìm <b>cả 3</b> tổ hợp làm rung thông. Bấm vào tên ô nhớ trên rung để xem giải thích. ${doneTag("f-logic")}</p>
-<div class="tg" id="ftg"></div><div id="flad"></div><p class="fb" id="ffound"></p>`)}`,
+<div class="tg" id="ftg"></div><div id="flad"></div><p class="fb" id="ffound"></p>`)}
+${sec("Đọc lệnh", "Một lệnh = tên lệnh + các ô nhớ", `
+<p><span class="mono">MUL D146 K5000 D150</span> đọc là: lấy giá trị trong <b>D146</b>, nhân với <b>5000</b>, cất kết quả vào <b>D150</b>.</p>
+<ul class="tight"><li>Chữ đầu là <b>tên lệnh</b>: MUL nhân, DDIV chia, DMOV chép, DPLSY phát xung.</li><li>Sau đó là <b>nguồn</b>, rồi <b>đích</b> (ô nhận kết quả) luôn đứng cuối.</li><li><b>D</b>146 là ô nhớ (bên trong có thể là 5 hay 10). <b>K</b>5000 là chính con số 5000.</li></ul>
+<p class="note">PLC đọc MAIN từ rung đầu (Step 0) xuống cuối rồi lặp lại liên tục, mỗi lượt gọi là một <b>vòng quét</b>. Một lượt chỉ mất vài mili giây.</p>`)}`,
   bind(root) {
     fill(root.querySelector("#h-map"), "h-map", {
       q: "Chọn ô nhớ mà mỗi nút HMI ở Bài 1 đã ghi vào.",
@@ -309,6 +313,8 @@ ${sec("Quan sát", "Y001 quyết định chiều, Y000 quyết định có quay 
 <div class="row"><button type="button" class="btn" id="ty1" aria-pressed="true">Y001 = ON (thuận)</button><button type="button" class="btn" id="ty0" aria-pressed="false">Phát xung Y000</button></div>
 <p class="explain" id="dirx"></p>
 <p class="note">Theo cấu hình bộ thực hành: Y001 ON là chiều thuận, OFF là chiều nghịch. Chọn chiều <b>không</b> làm động cơ chạy; chỉ khi có xung từ Y000 động cơ mới quay.</p>`)}
+${sec("Hiểu", "Ba kiểu cuộn dây", `
+<ul class="tight"><li><span class="mono">OUT Y001</span>: Y001 ON khi rung thông, tự OFF khi rung ngắt.</li><li><span class="mono">SET Y001</span>: bật Y001 và <b>giữ ON</b> kể cả khi rung đã ngắt.</li><li><span class="mono">RST Y001</span>: đưa Y001 về OFF.</li></ul>`)}
 ${sec("Dự đoán", "", `<div id="c-pred" class="ex"></div>`)}
 ${sec("Chạy và so sánh", "SET giữ trạng thái, OUT thì không", `
 <div class="row"><button type="button" class="btn pri" id="pm2">Nhấn rồi nhả M2 (thuận)</button><button type="button" class="btn pri" id="pm8">Nhấn rồi nhả M8 (nghịch)</button>
@@ -595,9 +601,10 @@ const M_G06 = {
   html: () => `
 <p class="lead">Ở trạm Bài 2, GX Works2 thay cho HMI. Bạn mở <b>Monitor</b> rồi dùng <b>Modify Value</b> để ghi đúng các ô nhớ đã học, theo đúng thứ tự.</p>
 ${sec("Thao tác", "Ghi một ô nhớ trong GX Works2", `
-<ol class="opsteps"><li><b>Monitor</b>Online → Monitor → Start Monitoring (F3) để xem rung chạy.</li>
-<li><b>Modify Value</b>Debug → Modify Value. Nhập tên ô nhớ (D146, M2…).</li>
+<ol class="opsteps"><li><b>Monitor</b>Nhấn F3 (nút Start Monitoring) để xem rung chạy. Tiếp điểm, cuộn dây đang ON được tô sáng.</li>
+<li><b>Modify Value</b>Nhấp chuột phải vào ô nhớ (D146, M2…) → Debug → Modify Value.</li>
 <li><b>Thanh ghi D</b>Nhập số rồi bấm Set.</li><li><b>Bit M</b>Bấm ON rồi bấm OFF ngay, giống nhấn rồi nhả nút HMI.</li></ol>
+<figure class="shot"><img src="assets/img/gx_monitor.png?v=6" alt="Nút Start Monitoring trên thanh công cụ GX Works2" loading="lazy"><figcaption>Start Monitoring (F3) trong GX Works2</figcaption></figure>
 <p class="note">Chỉ ghi các ô nhớ trong bảng dưới. Không Write to PLC, không bật M3 (theo MAIN, M3 ON sẽ ngắt bộ đếm encoder) trừ khi giảng viên yêu cầu.</p>`)}
 ${sec("Bảng tự kiểm", "Sau khi đặt, xem D100 và D110 trên Monitor", `
 <div class="tscroll"><table class="res"><tr><th>Test</th><th>Bạn ghi</th><th>Chế độ, chiều</th><th>D100 phải là</th><th>D110 phải là</th></tr>

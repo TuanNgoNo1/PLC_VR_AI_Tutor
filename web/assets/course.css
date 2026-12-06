@@ -214,3 +214,4 @@ details summary { cursor: pointer; margin: 6px 0; }
 .more{margin:18px 0;border:1px dashed var(--line,#ccc);border-radius:10px;padding:6px 12px}
 .more>summary{cursor:pointer;font-weight:600;padding:6px 0;color:var(--muted,#555)}
 .more[open]>summary{margin-bottom:6px}
+.shot{margin:12px 0}.shot img{max-width:100%;border:1px solid var(--line,#ddd);border-radius:8px}.shot figcaption{font-size:.85em;color:var(--muted,#666);margin-top:4px}
