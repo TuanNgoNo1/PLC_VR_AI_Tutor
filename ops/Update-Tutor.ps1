@@ -110,6 +110,7 @@ try {
     Push-Location -LiteralPath $repoRoot
     try {
         $currentBranch = (& git -c "safe.directory=$repoRoot" branch --show-current).Trim()
+        $currentCommitForLog = (& git -c "safe.directory=$repoRoot" rev-parse HEAD).Trim()
         if ($currentBranch -ne $branch) {
             throw "Current checkout is '$currentBranch', expected '$branch'."
         }
