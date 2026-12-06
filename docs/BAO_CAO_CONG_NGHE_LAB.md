@@ -101,3 +101,8 @@ Micro không dùng được tại site HTTP public vì `getUserMedia()` chỉ ho
 ## Đề xuất tự khởi động Caddy
 
 Đề xuất cài Caddy bằng WinSW thành Windows service với chế độ Automatic, thư mục làm việc chỉ định, log xoay vòng và restart khi tiến trình lỗi. Chạy service bằng tài khoản giới hạn quyền đọc Caddyfile và các thư mục nội dung. Đề xuất này chưa được triển khai. Caddyfile hiện tắt admin API; vì vậy `caddy reload` không dùng được. Có thể giữ `admin off` và cập nhật bằng restart service, hoặc sau khi được duyệt chỉ bật admin endpoint trên loopback để dùng reload. Caddy hỗ trợ WinSW và `sc.exe` cho Windows service ([Caddy service docs](https://caddyserver.com/docs/running), [WinSW XML config](https://github.com/winsw/winsw/blob/v3/docs/xml-config-file.md), [Caddy admin option](https://caddyserver.com/docs/caddyfile/options)).
+## MIME JavaScript sau PR #11
+
+Đã tải `web-v31` mới nhất, gộp PR #11 vào `lab-v1` và khởi động lại Tutor trên cổng 18011 bằng Python trong môi trường `.venv`. Trước restart, `curl -I` trả `application/javascript`. Sau restart, `/tutor/assets/tutor.js` trả HTTP 200 và `Content-Type: text/javascript; charset=utf-8` qua loopback và site Caddy production. Health trả `ok` ở chế độ `real`; quyền Lab tiếp tục trả `authorized: true`.
+
+Kiểm tra lại qua site production cho thấy trang gốc, GX Works2, Unity, camera và telemetry vẫn trả HTTP 200. Không sửa Caddy trong lượt này.
