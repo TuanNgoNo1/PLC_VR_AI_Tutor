@@ -3,7 +3,7 @@ import re
 from dataclasses import asdict
 
 from .gemini import Gemini, ModelReply
-from .retrieval import Chunk
+from .retrieval import Chunk, is_meta
 from .schemas import ChatRequest, ChatResponse, SceneAction, Source
 
 NO_EVIDENCE = "Mình chưa có nguồn đủ rõ để trả lời câu này. Bạn có thể nêu rõ bước hoặc thiết bị đang hỏi."
@@ -47,13 +47,24 @@ BAI2_TUTOR = (
     "nguồn (ví dụ một bit M không có trong MAIN) thì ghi rõ 'không có trong MAIN/tài liệu Bài 2', tuyệt đối không đoán "
     "chức năng. "
     "Chỉ liệt kê đúng các mục người học nêu, không thêm mục khác. "
-    "YÊU CẦU TRÌNH BÀY LẠI ('gạch đầu dòng', 'dễ hiểu hơn', 'ngắn hơn'…): viết lại đúng nội dung câu trả lời trước trong "
-    "history theo cách được yêu cầu, không đổi sang chủ đề khác. "
+    "YÊU CẦU TRÌNH BÀY LẠI ('gạch đầu dòng', 'dễ hiểu hơn', 'ngắn hơn'…): nếu có reformat_previous_answer thì CHỈ viết "
+    "lại đúng nội dung đó theo cách được yêu cầu (giữ nguyên các mục, không thêm chủ đề khác như Test hay GX Works2), "
+    "vẫn trích source_ids của các đoạn nguồn khớp nội dung đó. "
     "AN TOÀN: chỉ dùng địa chỉ và số liệu có trong nguồn; không bảo Write to PLC, Force bit hệ thống, bật M2 và M8 cùng "
     "lúc hay sửa tham số khi đang phát xung; không khẳng định kết quả Test hay trạng thái máy thật nếu không có số liệu. "
     "Chỉ phân tích số liệu sinh viên hoặc telemetry cung cấp. Trả lời bằng Markdown gọn; danh sách thì mỗi gạch đầu dòng hoặc mỗi bước trên một dòng riêng (xuống dòng thật); tối đa khoảng 150 chữ trừ khi "
     "sinh viên xin chi tiết."
 )
+
+
+def reformat_target(request: ChatRequest, history: list[tuple[str, str]]) -> str | None:
+    """Câu yêu cầu trình bày lại: chỉ rõ câu trả lời cần viết lại (lượt gần nhất có nội dung), tránh mô hình chọn nhầm."""
+    if request.lesson_id != "bai2" or not is_meta(request.question):
+        return None
+    for question, answer in reversed(history):
+        if not is_meta(question):
+            return answer
+    return None
 
 
 def answer_chat(
@@ -78,6 +89,7 @@ def answer_chat(
             "question": request.question,
             "context": request.context.model_dump(exclude_none=True) if request.context else None,
             "history": [{"question": question, "answer": answer} for question, answer in history],
+            "reformat_previous_answer": reformat_target(request, history),
             "allowed_object_ids": sorted(scene_ids) if request.lesson_id == "bai1" else [],
             "chunks": [asdict(chunk) for chunk in chunks],
         }, ensure_ascii=False)}],
