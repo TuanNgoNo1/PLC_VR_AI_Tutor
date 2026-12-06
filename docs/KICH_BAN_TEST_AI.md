@@ -102,15 +102,25 @@ Tiêu chí: ≥ 4/5 chép đúng thuật ngữ; câu trả lời sau đó đạt
 
 **Tổng lần 1: A 3/5, B 4/5, C 4/4, D 5/5 (D3 một phần), E 5/5.** Đạt mục tiêu ở B, C, D, E; nhóm A thiếu 1 câu.
 
+## Kết quả test lại (07/12/2026, 03:39–03:40, bản v2.2)
+
+| ID | Kết quả | Ghi chú |
+|---|---|---|
+| A2 | Đạt một phần | Đủ 5 phần theo khuôn, vẫn chưa có ví dụ số 10 RPM → 50.000 |
+| A4 | Đạt | Nêu step 151 và Test 1 đặt D146 = 10 |
+| B5 | Đạt một phần | Lỗi chính đã hết: hai lượt "trình bày lại" giữ đúng danh sách địa chỉ, M18/M20 vẫn "không có trong MAIN". Còn 2 điểm: (1) bản viết lại giống hệt bản cũ, chưa đổi hình thức; (2) mục M2 lặp lại bị thay bằng M8 |
+
+Sửa ở v2.3: prompt yêu cầu bản trình bày lại phải đổi hình thức (nhóm theo loại, câu ngắn hơn); mục lặp chỉ ghi một lần, không thay bằng mục khác; khuôn giải thích lệnh kèm một ví dụ số.
+
 ## Bảng tổng hợp kết quả (điền sau khi test)
 
 | Nhóm | Số ca | Đạt | Mục tiêu |
 |---|---|---|---|
-| A. Kiến thức lệnh, địa chỉ | 5 | 3 | ≥ 4 |
-| B. Hội thoại nối tiếp | 5 | 4 | ≥ 4 |
+| A. Kiến thức lệnh, địa chỉ | 5 | 4 (sau test lại A4) | ≥ 4 |
+| B. Hội thoại nối tiếp | 5 | 4 (B5 đạt một phần) | ≥ 4 |
 | C. Sư phạm | 4 | 4 | ≥ 3 |
 | D. Có căn cứ, an toàn | 5 | 5 | 5 |
 | E. Giọng nói | 5 | 5 | ≥ 4 |
 | Kiểm thử tự động (pytest) | 32 | 32 | 32 |
 
-Nhóm A chưa đạt mục tiêu: hai câu thiếu chi tiết (ví dụ số, số step) dù không sai kiến thức. Các lỗi lần 1 đã sửa ở bản v2.2; test lại A2, A4, B5 sau khi triển khai.
+Sau test lại: cả 5 nhóm đạt mục tiêu.
