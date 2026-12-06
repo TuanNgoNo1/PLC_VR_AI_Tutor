@@ -1,9 +1,9 @@
 // Giáo trình Bài 2: 7 module dựng quanh chương trình MAIN thật (Step 0–340).
 // Mã module nội bộ (F00…T01) chỉ dùng cho backend/KB, không hiển thị cho sinh viên.
 
-const KEY = "pdtwin-bai2-v4-progress";
+const KEY = "pdtwin-bai2-v5-progress";
 const loadP = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-const P = Object.assign({mod: "F00", done: {}}, loadP());
+const P = Object.assign({mod: "H01", done: {}}, loadP());
 if (!P.done || typeof P.done !== "object") P.done = {};
 const saveP = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch { /* storage có thể bị tắt */ } };
 const last = {};
@@ -256,81 +256,29 @@ function disk(svg, deg, label, dir = 1) {
 const sec = (lbl, title, body) => `<section class="sec"><p class="lbl">${lbl}</p>${title ? `<h3>${title}</h3>` : ""}${body}</section>`;
 const lamps = (keys, st) => keys.map((k) => `<span class="lamp${st[k] ? " on" : ""}">${k}</span>`).join("");
 
-/* ================================================================== MODULE 1 */
-const M_F00 = {
-  id: "F00", title: "Nhập môn PLC và Ladder", req: ["f-mem", "f-logic", "f-pred"],
+/* ================================================================== BÀI 1 */
+const more = (body) => `<details class="more"><summary>Tìm hiểu thêm · không bắt buộc</summary>${body}</details>`;
+const HMI = [["SET tốc độ", "D146", "ghi RPM đặt"], ["SET số vòng", "D112 + M4", "ghi số vòng rồi chọn chế độ vòng"], ["SET góc", "D114 + M5", "ghi góc rồi chọn chế độ góc"],
+  ["Thuận / Ngược", "M2 / M8", "chọn chiều"], ["START", "M1", "yêu cầu chạy"], ["STOP", "M17", "dừng mềm (SET M8029)"], ["RESET", "M12, M13 / M14", "xóa dữ liệu đếm"]];
+const M_H01 = {
+  id: "H01", title: "Từ HMI Bài 1 đến MAIN", req: ["h-map", "f-logic"],
   html: () => `
-<p class="lead">Bạn nhập tốc độ trên màn hình HMI và bấm Start, trục động cơ bắt đầu quay. Giữa cú bấm và chuyển động đó đã xảy ra những gì?</p>
-${sec("Quan sát", "Các thiết bị trong bộ thực hành", `
-<div class="row"><button type="button" class="btn ghost" data-flow="ctrl">Xem luồng điều khiển</button><button type="button" class="btn ghost" data-flow="fb">Xem luồng phản hồi</button></div>
-<svg class="sys" id="sys" viewBox="0 0 700 300" role="img" aria-label="Sơ đồ HMI, PLC, Driver, Servo, Encoder, RS485, Gateway, Unity">
-<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
-<path class="fl ctrl" d="M140 54H196"/><path class="fl ctrl" d="M320 54H376"/><path class="fl ctrl" d="M500 54H556"/>
-<path class="fl shaft" d="M620 78V128"/>
-<path class="fl fbk" d="M556 152H290V82"/><path class="fl fbk" d="M240 78V226"/><path class="fl fbk" d="M320 250H376"/><path class="fl fbk" d="M500 250H556"/>
-<text class="fx" x="170" y="98">ghi M, D</text><text class="fx" x="350" y="98">Y000, Y001</text><text class="fx" x="420" y="144">đếm bằng C251</text><text class="fx" x="634" y="108">trục</text>
-${[["hmi", 20, 30, "HMI"], ["plc", 200, 30, "PLC FX3U"], ["drv", 380, 30, "Servo Driver"], ["mot", 560, 30, "Servo Motor"], ["enc", 560, 128, "Encoder"], ["rs", 180, 226, "RS485"], ["gw", 380, 226, "Gateway"], ["un", 560, 226, "Unity"]]
-    .map(([k, x, y, t]) => `<g class="nd" data-n="${k}" tabindex="0" role="button" aria-label="${t}"><rect x="${x}" y="${y}" width="120" height="48" rx="10"/><text x="${x + 60}" y="${y + 29}">${t}</text></g>`).join("")}
-</svg>
-<p class="explain" id="sysx">Bấm vào một thiết bị để xem nó làm gì.</p>`)}
-${sec("Hiểu", "PLC xử lý yêu cầu theo vòng quét", `
-<div class="scan"><div class="ph" data-ph="0"><b>1</b>Đọc trạng thái đầu vào và các bit do HMI ghi</div><div class="ph" data-ph="1"><b>2</b>Thực hiện MAIN từ Step <span id="scs">0</span> tới END (340), lần lượt từng rung</div><div class="ph" data-ph="2"><b>3</b>Cập nhật các đầu ra như Y000, Y001</div></div>
-<div class="row"><button type="button" class="btn pri" id="scanbtn">Chạy thử một vòng quét</button><span class="note">Ở chế độ RUN, PLC lặp lại ba bước này liên tục và rất nhanh.</span></div>
-<p class="note">Hệ quả quan trọng sẽ gặp lại ở bài Tốc độ: lệnh đứng ở Step nhỏ chạy trước lệnh đứng ở Step lớn trong cùng một vòng quét.</p>`)}
-${sec("Hiểu", "Vùng nhớ: X, Y, M, D, C, K, H", `
-<div class="memk" id="memk">${["X", "Y", "M", "D", "C", "K", "H"].map((k) => `<button type="button" data-k="${k}">${k}</button>`).join("")}</div>
-<p class="explain" id="memx">Bấm vào từng ký hiệu.</p>
-<div class="mem"><div><b class="mono">M9</b><div class="cells"><span class="bit">1</span></div><span class="note">Bit: chỉ ON (1) hoặc OFF (0)</span></div>
-<div><b class="mono">D146</b><div class="cells"><span>10</span></div><span class="note">Word 16 bit: số nguyên có dấu từ −32.768 đến 32.767. <b>D146</b> là tên ô nhớ, <b>10</b> là giá trị bên trong.</span></div>
-<div><b class="mono">D150 + D151</b><div class="cells"><span>D151: 0</span><span>D150: 50.000</span></div><span class="note">Double-word 32 bit: ghép 2 word liền nhau để chứa số lớn hơn 32.767</span></div></div>
-<div id="f-mem" class="ex"></div>`)}
-${sec("Thử", "Rung đơn giản nhất: một tiếp điểm, một cuộn dây", `
-<p>Ladder mượn hình ảnh mạch điện. Ta nói rung <b>thông</b> khi điều kiện logic bên trái đúng; đó là logic trong PLC, không phải dòng điện thật chạy qua. Các rung dưới đây chỉ để minh họa, không thuộc MAIN.</p>
-<div class="seg" id="lpat"><button type="button" data-p="one" class="on">Một tiếp điểm</button><button type="button" data-p="and">VÀ (nối tiếp)</button><button type="button" data-p="or">HOẶC (song song)</button><button type="button" data-p="not">KHÔNG (thường đóng)</button></div>
-<div class="tg" id="ltg"></div><div id="llad"></div><p class="explain" id="lx"></p>`)}
-${sec("Áp dụng", "Rung Step 0 thật của MAIN", `
-<p>Bây giờ đọc rung đầu tiên của MAIN: <b>(M1 HOẶC M11) VÀ KHÔNG M8029</b>. Lệnh DPLSY bên phải sẽ học ở bài Chạy và dừng; lúc này chỉ cần biết khi nào rung thông.</p>
-<div id="f-pred" class="ex"></div>
-<p class="q">Thử thách: bật/tắt các bit để tìm <b>cả 3</b> tổ hợp làm rung thông. ${doneTag("f-logic")}</p>
-<div class="tg" id="ftg"></div><div id="flad"></div><p class="fb" id="ffound"></p>
-<p class="note">Trên PLC thật, M11 do lệnh OUT ghi; ở đây bạn bật tay để tập đọc logic.</p>`)}`,
+<p class="lead">Ở Bài 1, mỗi nút bạn bấm trên HMI thực chất là <b>ghi một bit M hoặc một thanh ghi D</b> trong chương trình MAIN của PLC. Bài 2 không có HMI: bạn tự ghi các ô nhớ đó bằng GX Works2.</p>
+${sec("Ghép", "Nút HMI nào ghi vào đâu?", `<div id="h-map" class="ex"></div>
+<details><summary>Xem bảng đầy đủ</summary><div class="tscroll"><table class="res"><tr><th>Nút HMI Bài 1</th><th>Ô nhớ trong MAIN</th><th>Ý nghĩa</th></tr>${HMI.map(([a, b, c]) => `<tr><td>${a}</td><td class="mono">${b}</td><td>${c}</td></tr>`).join("")}</table></div>
+<p class="note">M là bit (ON/OFF). D là thanh ghi chứa số. K là hằng số, ví dụ K5000 là con số 5000.</p></details>`)}
+${sec("Đọc Ladder", "Ba quy tắc là đủ", `
+<ul class="tight"><li>Tiếp điểm <b>thường mở</b> <span class="mono">─| |─</span>: thông khi bit ON.</li><li>Tiếp điểm <b>thường đóng</b> <span class="mono">─|/|─</span>: thông khi bit OFF.</li><li>Nối tiếp = <b>VÀ</b>, song song = <b>HOẶC</b>. Rung thông thì lệnh bên phải chạy.</li></ul>
+<p>Rung đầu tiên của MAIN (Step 0) đọc là <b>(M1 HOẶC M11) VÀ KHÔNG M8029</b>. M1 là nút START, M8029 bật khi phát đủ xung hoặc khi bấm STOP.</p>
+<p class="q">Bật/tắt các bit để tìm <b>cả 3</b> tổ hợp làm rung thông. Bấm vào tên ô nhớ trên rung để xem giải thích. ${doneTag("f-logic")}</p>
+<div class="tg" id="ftg"></div><div id="flad"></div><p class="fb" id="ffound"></p>`)}`,
   bind(root) {
-    const NX = {hmi: "HMI: màn hình cảm ứng. Sinh viên nhập RPM, chọn chiều, bấm Start; HMI ghi các giá trị đó vào bit M và thanh ghi D của PLC.", plc: "PLC FX3U: đọc các ô nhớ, thực hiện MAIN theo vòng quét rồi xuất tín hiệu ra cổng Y.", drv: "Servo Driver: nhận xung lệnh từ Y000 và tín hiệu chiều từ Y001, cấp dòng điện cho động cơ.", mot: "Servo Motor: quay theo xung lệnh. Mỗi xung là một bước nhỏ; càng nhiều xung mỗi giây thì quay càng nhanh.", enc: "Encoder: gắn trên trục, đo chuyển động thật rồi gửi tín hiệu về bộ đếm tốc độ cao C251 của PLC. Đây là giá trị đo, khác với giá trị đặt.", rs: "RS485: PLC gửi khung 9 byte dữ liệu giám sát mỗi giây.", gw: "Gateway: nhận và giải mã khung RS485 thành dữ liệu telemetry.", un: "Unity Digital Twin: hiển thị trạng thái và chuyển động, và bộ chấm điểm Test chạy ở đây."};
-    const sys = root.querySelector("#sys");
-    sys.querySelectorAll(".nd").forEach((g) => { const go = () => { sys.querySelectorAll(".nd").forEach((x) => x.classList.toggle("cur", x === g)); root.querySelector("#sysx").textContent = NX[g.dataset.n]; }; g.onclick = go; g.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; });
-    root.querySelectorAll("[data-flow]").forEach((b) => b.onclick = () => {
-      const f = b.dataset.flow; sys.classList.toggle("show-ctrl", f === "ctrl"); sys.classList.toggle("show-fb", f === "fb");
-      root.querySelector("#sysx").textContent = f === "ctrl" ? "Luồng điều khiển: HMI → PLC → Driver → Motor. Đây là đường đi của lệnh (giá trị đặt)." : "Luồng phản hồi: Encoder → PLC → RS485 → Gateway → Unity. Đây là đường đi của dữ liệu đo, dùng để giám sát và chấm điểm.";
-    });
-    const scb = root.querySelector("#scanbtn");
-    scb.onclick = () => {
-      scb.disabled = true; const ph = root.querySelectorAll(".ph"); let k = 0;
-      const step = () => { ph.forEach((p, i) => p.classList.toggle("on", i === k));
-        if (k === 1) { let s = 0; const run = () => { s = Math.min(340, s + 12); root.querySelector("#scs").textContent = s; if (s < 340) later(run, 30); else { k = 2; later(step, 250); } }; run(); return; }
-        if (k < 2) { k++; later(step, 700); } else later(() => { ph.forEach((p) => p.classList.remove("on")); root.querySelector("#scs").textContent = "0"; scb.disabled = false; }, 900); };
-      step();
-    };
-    const MX = {X: "X: đầu vào PLC (tín hiệu từ bên ngoài đi vào). Ví dụ: các bộ đếm tốc độ cao như C251 đếm tín hiệu encoder đưa vào đầu vào X.", Y: "Y: đầu ra PLC. Trong MAIN: Y000 phát xung lệnh, Y001 chọn chiều quay.", M: "M: bit nhớ nội bộ, chỉ tồn tại trong PLC. M1 là yêu cầu chạy do HMI ghi; M8000 là bit hệ thống luôn ON khi RUN.", D: "D: thanh ghi dữ liệu 16 bit, chứa số. D146 chứa RPM đặt.", C: "C: bộ đếm (Counter). C251 và C253 là bộ đếm tốc độ cao 32 bit dùng cho encoder.", K: "K: tiền tố hằng số thập phân. K5000 là con số 5000, không phải ô nhớ.", H: "H: tiền tố hằng số hệ 16. H50 = 0x50 = ký tự 'P' trong khung RS485."};
-    root.querySelector("#memk").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; root.querySelectorAll("#memk button").forEach((x) => x.classList.toggle("on", x === b)); root.querySelector("#memx").textContent = MX[b.dataset.k]; };
-    predict(root.querySelector("#f-mem"), "f-mem", "Trong lệnh MUL D146 K5000 D150, con số 146 và con số 5000 khác nhau thế nào?", [
-      {t: "Cả hai đều là giá trị để nhân", fb: "Chưa đúng. Chữ D đứng trước cho biết 146 là số hiệu ô nhớ. Giá trị thật nằm bên trong ô D146."},
-      {t: "146 là số hiệu ô nhớ, 5000 là giá trị hằng", ok: 1, fb: "Đúng. D146 là địa chỉ (bên trong có thể là 5 hay 10), còn K5000 là chính con số 5000."},
-      {t: "Cả hai đều là địa chỉ ô nhớ", fb: "Chưa đúng. Tiền tố K nghĩa là hằng số thập phân, không phải ô nhớ."}]);
-    // Phòng thí nghiệm logic
-    const PAT = {
-      one: {r: {s: "—", c: [{op: "M0"}], o: [{t: ["OUT", "M20"]}]}, k: ["M0"], x: "Tiếp điểm thường mở: M0 = ON thì rung thông và cuộn dây M20 bật. M0 = OFF thì M20 tắt."},
-      and: {r: {s: "—", c: [{op: "M0"}, {op: "M1"}], o: [{t: ["OUT", "M20"]}]}, k: ["M0", "M1"], x: "Nối tiếp = VÀ: phải có cả M0 và M1 thì rung mới thông."},
-      or: {r: {s: "—", c: [{or: ["M0", "M1"]}], o: [{t: ["OUT", "M20"]}]}, k: ["M0", "M1"], x: "Song song = HOẶC: chỉ cần một trong hai nhánh thông."},
-      not: {r: {s: "—", c: [{op: "M0", t: "nc"}], o: [{t: ["OUT", "M20"]}]}, k: ["M0"], x: "Tiếp điểm thường đóng (có gạch chéo) = KHÔNG: thông khi M0 = OFF, ngắt khi M0 = ON."}};
-    let pat = "one"; const ls = {M0: 0, M1: 0};
-    const lr = () => { const p = PAT[pat]; root.querySelector("#ltg").innerHTML = p.k.map((k) => `<button type="button" class="${ls[k] ? "on" : ""}" data-k="${k}" aria-pressed="${!!ls[k]}">${k} = ${ls[k] ? "ON" : "OFF"}</button>`).join("");
-      ladder(root.querySelector("#llad"), [p.r], ls); root.querySelector("#lx").textContent = p.x; };
-    root.querySelector("#ltg").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; ls[b.dataset.k] ^= 1; lr(); };
-    root.querySelector("#lpat").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; pat = b.dataset.p; root.querySelectorAll("#lpat button").forEach((x) => x.classList.toggle("on", x === b)); lr(); };
-    lr();
-    predict(root.querySelector("#f-pred"), "f-pred", "M1 = ON và M8029 = ON. Rung Step 0 có thông tới DPLSY không?", [
-      {t: "Có, vì M1 đang ON", fb: "Chưa đúng. M8029 dùng tiếp điểm thường đóng: bit ON thì tiếp điểm mở ra và rung bị ngắt."},
-      {t: "Không", ok: 1, fb: "Đúng. Tiếp điểm thường đóng chỉ thông khi bit OFF. Rung đọc là (M1 HOẶC M11) VÀ KHÔNG M8029."}]);
+    fill(root.querySelector("#h-map"), "h-map", {
+      q: "Chọn ô nhớ mà mỗi nút HMI ở Bài 1 đã ghi vào.",
+      slots: ["SET tốc độ", "SET số vòng", "Thuận", "Ngược", "START"],
+      pool: ["D146", "D112", "D114", "M2", "M8", "M1", "M17"], ok: ["D146", "D112", "M2", "M8", "M1"],
+      why: {D114: "D114 là góc, không phải số vòng.", M17: "M17 là STOP.", D112: "D112 là số vòng.", D146: "D146 là tốc độ (RPM).", M1: "M1 là START.", M2: "M2 là chiều thuận.", M8: "M8 là chiều ngược."},
+      win: "Đúng. Ở Bài 2 bạn sẽ tự ghi đúng các ô này trong GX Works2."});
     const fs = {M1: 0, M11: 0, M8029: 0}; const found = new Set();
     const fr = () => {
       const on = (fs.M1 || fs.M11) && !fs.M8029; if (on) found.add(`${fs.M1}${fs.M11}${fs.M8029}`);
@@ -347,7 +295,7 @@ ${sec("Áp dụng", "Rung Step 0 thật của MAIN", `
 
 /* ================================================================== MODULE 2 */
 const M_P01 = {
-  id: "P01", title: "Điều khiển chiều quay", req: ["c-pred", "c-build"],
+  id: "P01", title: "Chiều quay", req: ["c-pred"],
   html: () => `
 <p class="lead">Test 2 yêu cầu quay thuận 180° rồi quay nghịch 180°. Nút chọn chiều trên HMI chỉ được nhấn rồi nhả. Làm sao PLC nhớ chiều đã chọn, và tín hiệu chiều đi tới đâu?</p>
 ${sec("Quan sát", "Y001 quyết định chiều, Y000 quyết định có quay hay không", `
@@ -367,7 +315,7 @@ ${sec("Chạy và so sánh", "SET giữ trạng thái, OUT thì không", `
 <label class="chkl"><input type="checkbox" id="pout"> Thử viết <span class="mono">OUT Y001</span> thay cho <span class="mono">SET Y001</span></label></div>
 <div class="lamps" id="plamps"></div><div id="plad"></div>
 <p class="note">M9 và M10 là cờ ghi nhận lần chọn gần nhất, không phải cảm biến đo chiều quay. MAIN không đảm bảo chúng luôn ngược nhau: chẳng hạn khi PLC vừa khởi động và chưa chọn chiều nào, cả hai có thể cùng OFF.</p>`)}
-${sec("Tự làm", "Ghép nhánh thuận và nhánh nghịch", `<div id="c-build" class="ex"></div><div id="c-hint"></div>`)}`,
+${more(sec("Tự làm", "Ghép nhánh thuận và nhánh nghịch", `<div id="c-build" class="ex"></div><div id="c-hint"></div>`))}`,
   bind(root) {
     let y1 = 1, y0 = 0, ang = 0, lt = 0;
     const draw = () => {
@@ -411,7 +359,7 @@ ${sec("Tự làm", "Ghép nhánh thuận và nhánh nghịch", `<div id="c-build
 
 /* ================================================================== MODULE 3 */
 const M_P02 = {
-  id: "P02", title: "Điều khiển tốc độ", req: ["s-pred", "s-step", "s-b1", "s-b2", "s-b3", "s-calc", "s-bug"],
+  id: "P02", title: "Tốc độ", req: ["s-pred", "s-b2"],
   html: () => `
 <p class="lead">Test 1 yêu cầu 10 RPM. HMI ghi số 10 vào D146. Nhưng Servo Driver không hiểu “vòng mỗi phút”; nó chỉ nhận <b>xung</b>. Mỗi giây PLC phải phát bao nhiêu xung?</p>
 ${sec("Hiểu", "Xung, tần số và tốc độ", `
@@ -425,19 +373,19 @@ ${sec("Bước 2 · Kéo RPM và quan sát", "", `
 <div class="calc"><div><small>D146 · đặt</small><b id="c1"></b><i>vòng/phút</i></div><div><small>× 5000 → D150</small><b id="c2"></b><i>xung/phút</i></div><div><small>÷ 60 → D128</small><b id="c3"></b><i id="c3r"></i></div><div><small>D100 → DPLSY</small><b id="c4"></b><i>xung/giây (Hz)</i></div></div>
 <div class="wavebox"><svg class="wave" viewBox="0 0 600 70" preserveAspectRatio="none" aria-label="Dạng xung Y000 trong 24 ms"><path id="wv"/></svg><svg class="disk sm" id="sdisk" viewBox="0 0 180 180"></svg></div>
 <div class="divbox" id="divbox"></div>`)}
-${sec("Bước 3 · Các lệnh dùng trong khối tốc độ", "", `
+${sec("Bước 3 · Tự ghép lệnh chia", "", `<div id="s-b2" class="ex"></div><div id="s-hint"></div>`)}${more(`${sec("Các lệnh dùng trong khối tốc độ", "", `
 <div class="cards3"><div><b class="mono">MUL</b> = Multiply. Nhân hai số 16 bit, kết quả 32 bit chiếm 2 word (D150 và D151).</div>
 <div><b class="mono">DIV / DDIV</b> = Divide. DIV chia số 16 bit; chữ <b>D</b> đứng trước nghĩa là double-word 32 bit. 50.000 vượt giới hạn số nguyên có dấu 16 bit (32.767) nên phải dùng DDIV.</div>
 <div><b class="mono">MOV / DMOV</b> = Move, tức sao chép. MOV chép 1 word, DMOV chép 2 word. D100 là double-word nên dùng DMOV.</div></div>
 <div id="slad"></div>`)}
-${sec("Bước 4 · Chạy từng bước: đổi D146 từ 5 lên 10", "Luồng dữ liệu khác thứ tự quét", `
+${sec("Chạy từng bước: đổi D146 từ 5 lên 10", "Luồng dữ liệu khác thứ tự quét", `
 <div id="s-q2" class="ex"></div>
 <div class="inl" id="inl"></div><div class="regs" id="regs"></div>
 <p id="evt" class="evt" aria-live="polite"></p>
 <div class="row"><button type="button" class="btn" id="sPrev">← Lùi</button><button type="button" class="btn pri" id="sNext">Bước tiếp →</button><span class="note" id="sPos"></span> ${doneTag("s-step")}</div>`)}
-${sec("Bước 5 · Tự ghép ba lệnh của khối tốc độ", "", `<div id="s-b1" class="ex"></div><div id="s-b2" class="ex"></div><div id="s-b3" class="ex"></div><div id="s-hint"></div>`)}
-${sec("Bước 6 · Tính với tốc độ khác hai Test", "", `<div id="s-calc" class="ex"></div>`)}
-${sec("Bước 7 · Tìm lỗi", "", `<div id="s-bug" class="ex"></div>`)}`,
+${sec("Ghép hai lệnh còn lại", "", `<div id="s-b1" class="ex"></div><div id="s-b3" class="ex"></div>`)}
+${sec("Tính với tốc độ khác hai Test", "", `<div id="s-calc" class="ex"></div>`)}
+${sec("Tìm lỗi", "", `<div id="s-bug" class="ex"></div>`)}`)}`,
   bind(root) {
     predict(root.querySelector("#s-pred"), "s-pred", "10 vòng/phút, mỗi vòng 5000 xung. Mỗi giây cần khoảng bao nhiêu xung?", [
       {t: "10", fb: "10 là số vòng mỗi phút, chưa phải xung và chưa đổi sang giây."},
@@ -506,7 +454,7 @@ ${sec("Bước 7 · Tìm lỗi", "", `<div id="s-bug" class="ex"></div>`)}`,
 
 /* ================================================================== MODULE 4 */
 const M_P03 = {
-  id: "P03", title: "Điều khiển số vòng và góc quay", req: ["a-pred", "a-b1", "a-b2", "a-b3", "a-b4", "a-calc", "a-bug"],
+  id: "P03", title: "Số vòng và góc", req: ["a-pred", "a-bug"],
   html: () => `
 <p class="lead">DPLSY không hiểu “1 vòng” hay “180°”; nó chỉ nhận <b>tổng số xung</b> ở D110. Làm sao đổi số vòng và số độ ra số xung?</p>
 ${sec("Hiểu", "1 vòng = 360° = 5000 xung lệnh", `
@@ -524,13 +472,13 @@ ${sec("Chạy", "Đặt giá trị, nhấn chọn chế độ và xem thanh ghi"
 <p class="explain" id="ax"></p>
 <div id="alad"></div>
 <p class="note">Bảng trên là giá trị <b>sau khi ổn định</b>. Trong một vòng quét, Step 39 (DMOV D104 D110) đứng trước Step 111 và 143, nên D110 nhận số xung mới ở vòng quét kế tiếp, giống D100 ở bài Tốc độ.</p>`)}
-${sec("Hiểu", "Vì sao hai chế độ cùng ghi vào D104?", `
+${sec("Tìm lỗi", "", `<div id="a-bug" class="ex"></div>`)}
+${more(`${sec("Hiểu", "Vì sao hai chế độ cùng ghi vào D104?", `
 <p>DPLSY chỉ có một ô tổng số xung (D110). Hai chế độ chỉ khác <b>cách tính</b> số xung, nên cả hai ghi kết quả vào cùng D104, rồi Step 39 chép sang D110. Chế độ nào được nhấn sau cùng thì ghi đè. M6/M7 chỉ ghi nhận chế độ, không phải điều kiện của rung DPLSY.</p>
 <p>Lưu ý: MUL D114 và DDIV ở Step 121, 128 chạy mọi vòng quét (nhánh M8000), nên D160 luôn được tính lại; chỉ khi M5 bật, Step 143 mới chép D160 vào D104.</p>
 <details><summary><b>MOV hay DMOV ở Step 143?</b></summary><p>MAIN dùng <span class="mono">MOV D160 D104</span>: chỉ chép 16 bit thấp, D105 không được ghi. Trong miền bài thực hành (vài trăm độ, kết quả dưới 32.767 xung) giá trị vẫn đúng. Nếu mở rộng sang góc lớn hơn, hoặc D105 còn giá trị cũ từ chế độ số vòng, cần lưu ý. Bài học giữ nguyên MAIN, không tự sửa thành DMOV.</p></details>`)}
 ${sec("Tự làm", "Ghép khối số vòng và khối góc", `<div id="a-b1" class="ex"></div><div id="a-b2" class="ex"></div><div id="a-b3" class="ex"></div><div id="a-b4" class="ex"></div><div id="a-hint"></div>`)}
-${sec("Tính", "", `<div id="a-calc" class="ex"></div>`)}
-${sec("Tìm lỗi", "", `<div id="a-bug" class="ex"></div>`)}`,
+${sec("Tính", "", `<div id="a-calc" class="ex"></div>`)}`)}`,
   bind(root) {
     const s = {M8000: 1, M4: 0, M5: 0, M6: 0, M7: 0, D104: 0};
     const draw = () => {
@@ -576,14 +524,14 @@ ${sec("Tìm lỗi", "", `<div id="a-bug" class="ex"></div>`)}`,
 
 /* ================================================================== MODULE 5 */
 const M_P04 = {
-  id: "P04", title: "Điều khiển chạy và dừng", req: ["r-pred", "r-logic", "r-dplsy", "r-run"],
+  id: "P04", title: "Chạy và dừng", req: ["r-pred"],
   html: () => `
 <p class="lead">D100 (nhanh bao nhiêu) và D110 (bao nhiêu xung) đã sẵn sàng. Nút Start chỉ là một cú nhấn ngắn. Làm sao động cơ chạy đủ số xung rồi tự dừng?</p>
 ${sec("Hiểu", "Lệnh DPLSY D100 D110 Y000", `
 <div class="cards3"><div><b class="mono">DPLSY</b> PLSY = Pulse Y output: phát chuỗi xung ra cổng Y. Chữ D: các toán hạng là 32 bit.</div><div><b class="mono">D100</b> tần số (Hz): xung dày hay thưa, tức <b>nhanh hay chậm</b>.</div><div><b class="mono">D110</b> tổng số xung: <b>quay bao xa</b>. <b class="mono">Y000</b>: cổng ra.</div></div>
 <p>Tốc độ và quãng đường là hai thông số độc lập: đổi D100 không làm đổi số xung, chỉ đổi thời gian. Thời gian lý tưởng = D110 ÷ D100.</p><div id="rlad0"></div>`)}
 ${sec("Dự đoán", "", `<div id="r-pred" class="ex"></div>`)}
-${sec("Tự làm", "Ghép điều kiện chạy và lệnh phát xung", `<div id="r-logic" class="ex"></div><div id="r-dplsy" class="ex"></div><div id="r-hint"></div>`)}
+${more(sec("Tự làm", "Ghép điều kiện chạy và lệnh phát xung", `<div id="r-logic" class="ex"></div><div id="r-dplsy" class="ex"></div><div id="r-hint"></div>`))}
 ${sec("Chạy", "Mô phỏng sư phạm rung Step 0", `
 <div class="row"><label class="sel">D100 <select id="rf"><option value="833">833 Hz (10 RPM)</option><option value="416">416 Hz (5 RPM)</option><option value="500">500 Hz (6 RPM)</option></select></label>
 <label class="sel">D110 <select id="rn"><option value="5000">5000 xung (1 vòng)</option><option value="2500">2500 xung (180°)</option><option value="1250">1250 xung (90°)</option></select></label></div>
@@ -640,138 +588,42 @@ ${sec("Chạy", "Mô phỏng sư phạm rung Step 0", `
   }
 };
 
-/* ================================================================== MODULE 6 */
-const ATLAS = [
-  [0, 17, "hoc", "Chạy", "Step 0–16 · Phát xung và tự duy trì (bài Chạy và dừng).", () => [R0]],
-  [17, 21, "hoc", "", "Step 17–20 · Cạnh lên M8029 reset cờ chế độ M6, M7.", () => [R17]],
-  [21, 29, "hoc", "Chiều", "Step 21–28 · Chọn chiều (bài Chiều quay).", () => [R21, R25]],
-  [29, 61, "hoc", "Chép", "Step 29–60 · Nhánh M8000: chép D128 → D100 và D104 → D110; NOT M3 cho phép hai bộ đếm tốc độ cao C251, C253.", () => [R29(M8K.copy)]],
-  [61, 111, "gt", "Encoder", "Step 61–110 · Đọc encoder: D124 số vòng nguyên, D126 số dư, D230 góc tích lũy = số đếm × 360 / 5000 (theo quy đổi của MAIN). Sinh viên chỉ cần hiểu chức năng.", () => [R29(M8K.enc)]],
-  [111, 151, "hoc", "Xung", "Step 111–150 · Số vòng và góc → D104 (bài Số vòng và góc).", () => [R29(M8K.pulse)]],
-  [151, 171, "hoc", "Tốc độ", "Step 151–170 · RPM → Hz (bài Tốc độ).", () => [R29(M8K.speed)]],
-  [171, 197, "gt", "Mẫu", "Step 171–196 · Theo cạnh xuống M8012 (chu kỳ 100 ms), lấy mẫu C253 rồi reset. Không khẳng định D220 là RPM thực tế.", () => [RX.r171]],
-  [197, 251, "gt", "Phụ trợ", "Step 197–250 · Reset bộ đếm (M12), xóa dữ liệu và dừng (M13), Y003 (chức năng vật lý chưa xác nhận), tăng/giảm RPM (M15/M16), dừng M17.", () => [RX.r197, RX.r216, RX.r228, RX.r230, RX.r239, RX.r248]],
-  [251, 341, "giu", "RS485", "Step 251–340 · Mỗi giây đóng gói khung 9 byte: 'P', 'L', D146, K1M9, D124, 2 byte D126, CR, LF gửi qua RS485 tới Gateway và Unity. Giữ nguyên tuyệt đối.", () => [RX.r251, RX.r254, RX.r264, RX.r267, ...R501, {s: 340, c: [], o: [{t: ["END"]}]}]]
-];
-const M_P05 = {
-  id: "P05", title: "Tổng hợp chương trình và GX Works2", req: ["g-synth", "g-order", "g-scan"],
+/* ================================================================== BÀI 6 */
+const OPS = ["Đặt D146", "Đặt D112", "M2 ON rồi OFF", "M4 ON rồi OFF", "Bấm “Bắt đầu chấm” trên Unity", "M1 ON rồi OFF"];
+const M_G06 = {
+  id: "G06", title: "Lên trạm với GX Works2", req: ["g-ops"],
   html: () => `
-<p class="lead">Bạn đã hiểu bốn khối. Bài tổng hợp này ghép chúng lại, rồi xem toàn bộ MAIN 340 step trước khi mở GX Works2.</p>
-${sec("Bài tổng hợp", "Quay thuận 180° ở 6 RPM", `
-<div class="synth" id="g-synth"><div class="nq-grid">
-<label>Chiều<select data-k="dir"><option value="">—</option><option>M2</option><option>M8</option></select></label>
-<label>Chế độ<select data-k="mode"><option value="">—</option><option value="M4">M4 · số vòng</option><option value="M5">M5 · góc</option></select></label>
-<label>D146<input data-k="d146" inputmode="numeric"></label><label>Giá trị đặt (D112 hoặc D114)<input data-k="val" inputmode="numeric"></label>
-<label>D100 (Hz)<input data-k="d100" inputmode="numeric"></label><label>D110 (xung)<input data-k="d110" inputmode="numeric"></label>
-<label>Lệnh phát xung<select data-k="ins"><option value="">—</option><option>DPLSY</option><option>PLSY</option><option>DMOV</option></select></label></div>
-<div class="row"><button type="button" class="btn pri" id="gchk">Kiểm tra</button> ${doneTag("g-synth")}</div><p class="fb" id="gfb" aria-live="polite"></p>
-<ol class="flowl" id="gflow" hidden><li>HMI ghi D146 = 6, nhấn M2 → Step 21: SET Y001 (thuận).</li><li>Step 151, 158: 6 × 5000 = 30.000 → ÷ 60 = 500 Hz vào D128; vòng sau Step 30 chép vào D100.</li><li>HMI ghi D114 = 180, nhấn M5 → Step 121, 128: 900.000 ÷ 360 = 2500 vào D160; Step 143 chép vào D104; vòng sau Step 39 chép vào D110.</li><li>Nhấn M1 → Step 0: DPLSY D100 D110 Y000 phát 2500 xung ở 500 Hz, ≈ 5 s; M11 giữ rung tới khi M8029 bật.</li></ol></div>`)}
-${sec("Bản đồ MAIN", "Bấm từng đoạn để xem rung Ladder gốc", `
-<div class="atlas" id="atlas"></div><div class="ax"><span>0</span><span>85</span><span>170</span><span>255</span><span>340</span></div>
-<p class="note"><span class="tag t-hoc">Đã học kỹ</span> <span class="tag t-gt">Chỉ cần hiểu chức năng</span> <span class="tag t-giu">Giữ nguyên tuyệt đối</span></p>
-<p class="explain" id="atlasd"></p><div id="atlad"></div>`)}
-${sec("Luồng dữ liệu và thứ tự quét", "", `<div id="g-order" class="ex"></div><div id="g-scan" class="ex"></div>`)}
-${sec("GX Works2", "Đọc và giám sát, không nhập code", `
-<ol class="chk-l" id="gxl"></ol>
-<p class="note">Ảnh chụp thao tác thật trên trạm đang được bổ sung. Chỉ dùng Monitor khi được cấp quyền; không Write to PLC, không Force bit, không sửa MASTER.</p>`)}`,
+<p class="lead">Ở trạm Bài 2, GX Works2 thay cho HMI. Bạn mở <b>Monitor</b> rồi dùng <b>Modify Value</b> để ghi đúng các ô nhớ đã học, theo đúng thứ tự.</p>
+${sec("Thao tác", "Ghi một ô nhớ trong GX Works2", `
+<ol class="opsteps"><li><b>Monitor</b>Online → Monitor → Start Monitoring (F3) để xem rung chạy.</li>
+<li><b>Modify Value</b>Debug → Modify Value. Nhập tên ô nhớ (D146, M2…).</li>
+<li><b>Thanh ghi D</b>Nhập số rồi bấm Set.</li><li><b>Bit M</b>Bấm ON rồi bấm OFF ngay, giống nhấn rồi nhả nút HMI.</li></ol>
+<p class="note">Chỉ ghi các ô nhớ trong bảng dưới. Không Write to PLC, không bật M3 (theo MAIN, M3 ON sẽ ngắt bộ đếm encoder) trừ khi giảng viên yêu cầu.</p>`)}
+${sec("Bảng tự kiểm", "Sau khi đặt, xem D100 và D110 trên Monitor", `
+<div class="tscroll"><table class="res"><tr><th>Test</th><th>Bạn ghi</th><th>Chế độ, chiều</th><th>D100 phải là</th><th>D110 phải là</th></tr>
+<tr><td>1 · 1 vòng, 10 RPM</td><td class="mono">D146 = 10, D112 = 1</td><td class="mono">M4, M2</td><td>833</td><td>5000</td></tr>
+<tr><td>2A · 180° thuận, 5 RPM</td><td class="mono">D146 = 5, D114 = 180</td><td class="mono">M5, M2</td><td>416</td><td>2500</td></tr>
+<tr><td>2B · 180° nghịch, 5 RPM</td><td class="mono">giữ nguyên</td><td class="mono">M8, M5 lại</td><td>416</td><td>2500</td></tr></table></div>
+<p class="note">Test 2: chỉ chạy pha B sau khi pha A được chấp nhận, không reset encoder giữa hai pha. Chế độ M5 bị xóa sau mỗi lần chạy xong nên phải bật lại.</p>`)}
+${sec("Sắp xếp", "Trình tự Test 1", `<div id="g-ops" class="ex"></div><div id="g-hint"></div>`)}`,
   bind(root) {
-    const g = root.querySelector("#g-synth");
-    if (P.done["g-synth"]) { const v = {dir: "M2", mode: "M5", d146: 6, val: 180, d100: 500, d110: 2500, ins: "DPLSY"}; g.querySelectorAll("[data-k]").forEach((e) => { e.value = v[e.dataset.k]; }); root.querySelector("#gflow").hidden = false; }
-    root.querySelector("#gchk").onclick = () => {
-      const v = {}; g.querySelectorAll("[data-k]").forEach((e) => { v[e.dataset.k] = e.value.trim().replace(/\./g, ""); });
-      const int = (x) => /^\d+$/.test(x) ? +x : NaN;
-      const errs = [];
-      if (v.dir !== "M2") errs.push("Chiều: quay thuận dùng M2 (SET Y001).");
-      if (v.mode !== "M5") errs.push("Chế độ: 180° là góc, dùng M5 với D114.");
-      if (int(v.d146) !== 6) errs.push("D146 là RPM đặt: 6.");
-      if (int(v.val) !== 180) errs.push(v.mode === "M4" ? "Chế độ số vòng không biểu diễn được nửa vòng (D112 là số nguyên)." : "D114 là góc đặt: 180.");
-      if (int(v.d100) !== 500) errs.push(Number.isNaN(int(v.d100)) ? "D100: nhập số nguyên." : "D100 = 6 × 5000 ÷ 60.");
-      if (int(v.d110) !== 2500) errs.push(Number.isNaN(int(v.d110)) ? "D110: nhập số nguyên." : "D110 = 180 × 5000 ÷ 360.");
-      if (v.ins !== "DPLSY") errs.push("Lệnh phát xung của MAIN là DPLSY (32 bit).");
-      last["g-synth"] = {answer: JSON.stringify(v), wrong: errs.length > 0};
-      const fb = root.querySelector("#gfb"); fb.className = "fb " + (errs.length ? "bad" : "good");
-      fb.textContent = errs.length ? "✗ " + errs.join(" ") : "✓ Đúng hết. Xem các khối phối hợp với nhau bên dưới.";
-      root.querySelector("#gflow").hidden = errs.length > 0;
-      if (!errs.length) { mark("g-synth"); showDone(root, "g-synth"); }
-    };
-    root.querySelector("#atlas").innerHTML = ATLAS.map((a, i) => `<button type="button" class="k-${a[2]}" style="flex:${a[1] - a[0]}" data-i="${i}" aria-label="Step ${a[0]}–${a[1] - 1}: ${a[3] || "reset cờ"}">${a[3]}</button>`).join("");
-    const pick = (i) => { root.querySelectorAll("#atlas button").forEach((x) => x.classList.toggle("cur", +x.dataset.i === i)); root.querySelector("#atlasd").textContent = ATLAS[i][4]; ladder(root.querySelector("#atlad"), ATLAS[i][5](), {}, "Rung vẽ lại theo bản in MAIN (PDF trang 7–15)."); };
-    root.querySelector("#atlas").onclick = (e) => { const b = e.target.closest("button"); if (b) pick(+b.dataset.i); };
-    pick(0);
-    fill(root.querySelector("#g-order"), "g-order", {q: "Sắp xếp luồng dữ liệu tốc độ: ô nào cần ô nào?", slots: ["1", "2", "3", "4"], pool: ["D100", "D146", "D128", "D150"], ok: ["D146", "D150", "D128", "D100"], why: {}, win: "D146 → D150 → D128 → D100."});
-    predict(root.querySelector("#g-scan"), "g-scan", "Trong cùng một vòng quét, lệnh nào chạy trước?", [
-      {t: "Step 151 · MUL D146 K5000 D150", fb: "Theo luồng dữ liệu thì MUL đi trước, nhưng PLC thực hiện theo số Step từ nhỏ tới lớn."},
-      {t: "Step 30 · DMOV D128 D100", ok: 1, fb: "Đúng. Luồng dữ liệu (ô nào cần ô nào) khác thứ tự thực thi (Step nào đứng trước). Đó là lý do D100 trễ một vòng quét."}]);
-    root.querySelector("#gxl").innerHTML = ["Nhận biết giao diện: cây dự án, vùng Ladder, thanh trạng thái kết nối.", "Mở project MASTER có sẵn do giảng viên cung cấp; không tạo mới, không sửa.", "Mở chương trình MAIN và đọc lại rung Step 0 bằng lời: (M1 HOẶC M11) VÀ KHÔNG M8029 thì phát xung.", "Khi được cấp quyền: bật chế độ Monitor để xem trạng thái tiếp điểm.", "Quan sát D146, D100, D110 và đối chiếu với số bạn tự tính; quan sát Y000, Y001 khi chạy.", "Chuẩn bị trước thực hành: ghi sẵn bảng thông số Test 1 và Test 2."].map((t) => `<li><input type="checkbox"><span>${t}</span></li>`).join("");
+    fill(root.querySelector("#g-ops"), "g-ops", {
+      q: "Sắp các thao tác Test 1 theo đúng thứ tự.", slots: ["1", "2", "3", "4", "5", "6"], pool: OPS,
+      ok: OPS, accept: (v) => {
+        const g = (i, set) => set.includes(v[i]);
+        const A = [OPS[0], OPS[1]], B = [OPS[2], OPS[3]];
+        return [g(0, A), g(1, A) && v[1] !== v[0], g(2, B), g(3, B) && v[3] !== v[2], v[4] === OPS[4], v[5] === OPS[5]];
+      },
+      why: {[OPS[5]]: "M1 là START: phải là thao tác cuối, sau khi đã đặt đủ thông số và bắt đầu chấm.", [OPS[4]]: "Bắt đầu chấm ngay trước khi START, sau khi đã đặt xong mọi thông số."},
+      win: "Đúng: đặt số (D146, D112) → chọn chiều và chế độ (M2, M4) → bắt đầu chấm → START (M1)."});
+    hints(root.querySelector("#g-hint"), "g-ops", ["Nhóm nào là con số, nhóm nào là lựa chọn, nhóm nào là lệnh chạy?", "Đặt số trước, rồi chọn chiều và chế độ, rồi bắt đầu chấm, cuối cùng mới START.", "D146 · D112 · M2 · M4 · Bắt đầu chấm · M1."],
+      "Em đang sắp thứ tự thao tác Test 1 trên GX Works2. Vì sao phải đặt thông số và chọn chế độ trước khi bấm START (M1)?");
   }
 };
 
-/* ================================================================== MODULE 7 */
-const TG = {
-  "1": {g: "Test 1: quay thuận 1 vòng ở 10 RPM.", hz: 833, n: 5000, d: "M2", id: "t-1"},
-  "2A": {g: "Test 2, pha A: quay thuận 180° ở 5 RPM.", hz: 416, n: 2500, d: "M2", id: "t-2a"},
-  "2B": {g: "Test 2, pha B: quay nghịch 180° ở 5 RPM. Không reset encoder; chỉ làm sau khi pha A được chấp nhận.", hz: 416, n: 2500, d: "M8", id: "t-2b"}};
-const M_T01 = {
-  id: "T01", title: "Thực hành hai Test", req: ["t-1", "t-2a", "t-2b"],
-  html: () => `
-<p class="lead">Tự đặt thông số cho từng Test. Trang này chỉ kiểm tra phép tính của bạn; <b>điểm chính thức do bộ chấm Unity quyết định</b>.</p>
-${sec("Lập kế hoạch thông số", "", `
-<div class="seg" id="tsel"><button type="button" data-t="1" class="on">Test 1</button><button type="button" data-t="2A">Test 2 · pha A</button><button type="button" data-t="2B">Test 2 · pha B</button></div>
-<p class="q" id="tgoal"></p>
-<div class="nq-grid"><label>D146 (RPM đặt)<input id="tR" inputmode="numeric"></label><label>Chế độ<select id="tM"><option value="4">M4 · số vòng (D112)</option><option value="5">M5 · góc (D114)</option></select></label>
-<label id="tVl">D112 (số vòng)<input id="tV" inputmode="numeric"></label><label>Chiều<select id="tD"><option value="M2">M2 · thuận</option><option value="M8">M8 · nghịch</option></select></label></div>
-<div class="row"><button type="button" class="btn pri" id="tChk">Kiểm tra phép tính</button><span id="tdone"></span></div>
-<div class="tscroll"><table class="res" id="tRes"></table></div>`)}
-${sec("Hướng dẫn vận hành", "Các bước trên trạm", `
-<ol class="opsteps"><li><b>Chuẩn bị</b>Kiểm tra trạng thái Lab ở thanh trên cùng (server cấp quyền). Mở các panel GX Works2, Unity, Camera.</li>
-<li><b>Ghi mốc E0</b>Đọc số đếm encoder ban đầu trên Unity/telemetry trước khi chạy.</li>
-<li><b>Đặt thông số</b>Đặt RPM, chế độ, giá trị, chiều theo bảng đã kiểm tra, qua giao diện được giảng viên chỉ định. Đối chiếu D146, D100, D110 trong GX Works2 (Monitor).</li>
-<li><b>Chạy</b>Nhấn Start (M1). Quan sát Unity và Camera.</li>
-<li><b>Nhận biết kết thúc</b>Sau khoảng D110 ÷ D100 giây (≈ 6 s): trạng thái chạy trên telemetry chuyển sang dừng, số đếm encoder ngừng thay đổi, Y000 ngừng phát xung.</li>
-<li><b>Đọc kết quả</b>Xem điểm trên panel Unity. Với Test 2: chờ pha A được chấp nhận, chọn lại chế độ nếu M6/M7 đã bị reset, đặt chiều nghịch rồi chạy pha B; không reset encoder.</li></ol>
-<p class="note">Không tự giả định quyền Force bit, chỉnh thanh ghi hay Write to PLC. Giao diện đặt thông số và chạy/dừng trên trạm đang chờ xác nhận.</p>`)}
-${sec("Tự đối chiếu encoder · Test 2", "", `
-<div class="nq-grid"><label>E0 · trước pha A<input id="e0" inputmode="numeric"></label><label>E1 · sau pha A<input id="e1" inputmode="numeric"></label><label>E2 · sau pha B<input id="e2" inputmode="numeric"></label></div>
-<p class="explain" id="eres">Nhập ba mốc đọc từ telemetry.</p>
-<p class="note">Mục tiêu dùng quy đổi của MAIN (D124 = số đếm ÷ 5000). Đây chỉ là tự kiểm tra; bộ chấm Unity dùng tiêu chí riêng (tốc độ, vị trí, chiều).</p>`)}
-${sec("Khi chưa đạt", "", `
-<ul class="tight"><li><b>Sai chiều</b>: kiểm tra Y001 (M2/M8) trước khi Start.</li><li><b>Sai tốc độ</b>: kiểm tra D146 và D100 (đừng nhầm RPM đặt với RPM đo).</li><li><b>Sai vị trí</b>: kiểm tra chế độ M4/M5, D112/D114 và D110; chế độ có bị reset sau lần chạy trước không.</li><li><b>Test 2 lệch mốc</b>: có reset encoder giữa hai pha, hay chạy pha B trước khi pha A được chấp nhận?</li></ul>
-<div class="row"><button type="button" class="btn" id="taskai">Hỏi AI phân tích lần chạy chưa đạt</button></div>`)}`,
-  bind(root) {
-    let tt = "1";
-    const lbl = () => { root.querySelector("#tVl").firstChild.textContent = root.querySelector("#tM").value === "4" ? "D112 (số vòng)" : "D114 (góc, độ)"; };
-    const sh = () => { root.querySelector("#tgoal").textContent = TG[tt].g; root.querySelector("#tRes").innerHTML = ""; lbl();
-      root.querySelector("#tdone").innerHTML = P.done[TG[tt].id] ? `<span class="ex-done">✓ Đã đạt</span>` : ""; };
-    root.querySelector("#tsel").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; tt = b.dataset.t; root.querySelectorAll("#tsel button").forEach((x) => x.classList.toggle("on", x === b)); sh(); };
-    root.querySelector("#tM").onchange = lbl;
-    root.querySelector("#tChk").onclick = () => {
-      const rs = root.querySelector("#tR").value.trim(), vs = root.querySelector("#tV").value.trim(), M = root.querySelector("#tM").value, D = root.querySelector("#tD").value, g = TG[tt];
-      const res = root.querySelector("#tRes");
-      if (!/^\d+$/.test(rs) || !/^\d+$/.test(vs)) { res.innerHTML = `<tr><td class="bad-t">Nhập D146 và giá trị đặt là số nguyên dương.</td></tr>`; return; }
-      const R = +rs, V = +vs;
-      if (R < 1 || R > 60) { res.innerHTML = `<tr><td class="bad-t">D146 nằm ngoài miền bài thực hành (1–60 RPM).</td></tr>`; return; }
-      if (M === "4" ? V < 1 || V > 6 : V < 1 || V > 2000) { res.innerHTML = `<tr><td class="bad-t">${M === "4" ? "D112 trong bài thực hành: 1–6 vòng." : "D114 trong bài thực hành: 1–2000°; lớn hơn có thể vượt 16 bit ở bước MOV D160 D104."}</td></tr>`; return; }
-      const hz = Math.floor(R * 5000 / 60), n = M === "4" ? V * 5000 : Math.floor(V * 5000 / 360), ok = [hz === g.hz, n === g.n, D === g.d];
-      const row = (a, b, c, o) => `<tr><td>${a}</td><td class="mono">${b}</td><td class="mono">${c}</td><td class="${o ? "good-t" : "bad-t"}">${o ? "✓ khớp" : "✗ chưa khớp"}</td></tr>`;
-      res.innerHTML = `<tr><th>Đại lượng</th><th>Bạn đặt → PLC tính</th><th>Mục tiêu</th><th></th></tr>` + row("Tần số D100", fmt(hz) + " Hz", fmt(g.hz) + " Hz", ok[0]) + row("Số xung D110", fmt(n), fmt(g.n), ok[1]) + row("Chiều", D, g.d, ok[2]) +
-        `<tr><td>Thời gian lý tưởng</td><td class="mono">${fmt2(n / hz)} s</td><td class="mono">≈ ${fmt2(g.n / g.hz)} s</td><td></td></tr>`;
-      last[g.id] = {answer: `D146=${R}, M${M}, giá trị=${V}, ${D}`, wrong: !ok.every(Boolean)};
-      if (ok.every(Boolean)) { mark(g.id); root.querySelector("#tdone").innerHTML = `<span class="ex-done">✓ Đã đạt</span>`; }
-    };
-    sh();
-    const enc = () => { const v = ["#e0", "#e1", "#e2"].map((q) => root.querySelector(q).value.trim());
-      const out = root.querySelector("#eres");
-      if (!v.every((x) => /^-?\d+$/.test(x))) { out.textContent = "Nhập đủ ba mốc encoder là số nguyên."; return; }
-      const [a, b, c] = v.map(Number), d = [b - a, c - b, c - a], tg = [2500, -2500, 0], tol = 5;
-      out.innerHTML = ["ΔA = E1 − E0", "ΔB = E2 − E1", "E2 − E0"].map((n, i) => `${n} = ${fmt(d[i])} · mục tiêu ${tg[i] > 0 ? "+" : ""}${fmt(tg[i])} ±${tol} · <b class="${Math.abs(d[i] - tg[i]) <= tol ? "good-t" : "bad-t"}">${Math.abs(d[i] - tg[i]) <= tol ? "khớp" : "chưa khớp"}</b>`).join("<br>"); };
-    ["#e0", "#e1", "#e2"].forEach((q) => root.querySelector(q).oninput = enc);
-    root.querySelector("#taskai").onclick = () => ask("Lần chạy Test của em chưa đạt. Dựa trên thông số em đặt và dữ liệu giám sát (nếu có), hãy giúp em liệt kê nguyên nhân có thể và cách kiểm tra từng nguyên nhân.", "t-fail",
-      {test: tt, encoder_marks: ["#e0", "#e1", "#e2"].map((q) => root.querySelector(q).value.trim())});
-  }
-};
 
 /* ------------------------------------------------------------------ Khung giáo trình */
-export const MODULES = [M_F00, M_P01, M_P02, M_P03, M_P04, M_P05, M_T01];
+export const MODULES = [M_H01, M_P01, M_P02, M_P03, M_P04, M_G06];
 let rootEl;
 function refreshNav() {
   if (!rootEl) return;
@@ -820,11 +672,10 @@ export function mountCourse(root, hooks) {
   };
 }
 const SUG = {
-  F00: ["Tiếp điểm thường đóng khác thường mở thế nào?", "Vì sao D146 là địa chỉ chứ không phải giá trị?", "Vòng quét PLC là gì?"],
+  H01: ["Nút START trên HMI Bài 1 ghi vào ô nhớ nào?", "Tiếp điểm thường đóng khác thường mở thế nào?", "Vì sao bấm STOP làm rung Step 0 ngắt?"],
   P01: ["Vì sao dùng SET/RST mà không dùng OUT cho Y001?", "M9 và M10 dùng để làm gì?", "Chọn chiều xong sao động cơ chưa quay?"],
   P02: ["Vì sao 5 RPM ra 416 Hz chứ không phải 416,67?", "Vì sao phải dùng DDIV thay cho DIV?", "Vì sao D100 cập nhật chậm một vòng quét?"],
   P03: ["Vì sao 180° cần 2500 xung?", "Vì sao hai chế độ cùng ghi vào D104?", "MOV D160 D104 có giới hạn gì?"],
   P04: ["DPLSY D100 D110 Y000 nghĩa là gì?", "M11 giữ rung chạy như thế nào?", "Vì sao không được đặt D110 = 0?"],
-  P05: ["Giải thích giúp em khối RS485 làm gì", "D230 là góc gì?", "Luồng dữ liệu khác thứ tự quét thế nào?"],
-  T01: ["Test 2 cần đặt những thông số nào?", "Vì sao không reset encoder giữa hai pha?", "Làm sao biết DPLSY đã phát xong?"]
+  G06: ["Modify Value trong GX Works2 dùng thế nào?", "Vì sao bit M phải bật rồi tắt ngay?", "Test 2 pha B cần bật lại những gì?"]
 };
