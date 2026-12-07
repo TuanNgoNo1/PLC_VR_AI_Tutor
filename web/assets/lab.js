@@ -62,7 +62,7 @@ function renderTelemetry(frame) {
   find("encoder").textContent = live ? String(frame.encoderCount) : "—";
 }
 
-const WAIT = "Chờ cấp quyền Lab";
+const WAIT = "Phòng thực hành chưa mở";
 function showLab(isLab) {
   document.body.classList.toggle("lab-mode", isLab);
   for (const id of ["gx-wait", "unity-wait", "camera-wait"]) find(id).hidden = isLab;
@@ -82,11 +82,11 @@ export async function startLab() {
     } catch { return false; }
   };
   if (!await checkAccess()) {
-    find("lab-status").textContent = "Lab · chờ cấp quyền";
+    find("lab-status").textContent = "Lab · đóng";
     return;
   }
 
-  find("lab-status").textContent = "Lab · đã cấp quyền";
+  find("lab-status").textContent = "Lab · mở";
   find("lab-status").classList.add("ok");
   find("gx-status").textContent = "Phiên GX Works2";
   showLab(true);

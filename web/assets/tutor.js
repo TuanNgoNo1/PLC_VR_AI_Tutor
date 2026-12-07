@@ -1,7 +1,31 @@
-import {mountCourse} from "./course.js?v=9";
-import {setupLayout} from "./layout.js?v=9";
-import {recordMono, MAX_SECONDS} from "./voice.js?v=9";
-import {startLab, latestTelemetry} from "./lab.js?v=9";
+import {mountCourse} from "./course.js?v=11";
+import {setupLayout} from "./layout.js?v=11";
+import {recordMono, MAX_SECONDS} from "./voice.js?v=11";
+import {startLab, latestTelemetry} from "./lab.js?v=11";
+
+// ?staff=1 hiện trạng thái Lab và chế độ AI cho người quản trị; sinh viên không cần thấy.
+if (new URLSearchParams(location.search).has("staff")) document.body.classList.add("staff");
+
+// Chọn giao diện: lưu trong trình duyệt, mặc định PTIT.
+const THEME_KEY = "bai2-theme";
+const THEMES = ["ptit", "paper", "glass"];
+function applyTheme(name) {
+  const theme = THEMES.includes(name) ? name : "ptit";
+  document.documentElement.dataset.theme = theme;
+  for (const b of document.querySelectorAll("[data-theme-choice]")) b.setAttribute("aria-checked", String(b.dataset.themeChoice === theme));
+  try { localStorage.setItem(THEME_KEY, theme); } catch {}
+}
+let savedTheme = "ptit";
+try { savedTheme = localStorage.getItem(THEME_KEY) || "ptit"; } catch {}
+applyTheme(savedTheme);
+{
+  const toggle = document.getElementById("open-theme"), menu = document.getElementById("theme-menu");
+  const close = () => { menu.hidden = true; toggle.setAttribute("aria-expanded", "false"); };
+  toggle.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; toggle.setAttribute("aria-expanded", String(!menu.hidden)); });
+  menu.addEventListener("click", (e) => { const b = e.target.closest("[data-theme-choice]"); if (b) { applyTheme(b.dataset.themeChoice); close(); } });
+  document.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target)) close(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+}
 
 const get = (id) => document.getElementById(id);
 // crypto.randomUUID chỉ có trên HTTPS/localhost; trang Lab chạy HTTP nên cần phương án dự phòng.
@@ -71,7 +95,11 @@ async function health() {
   try {
     const state = await request("/health", {cache: "no-store"});
     get("ai-status").textContent = state.mode === "real" ? "AI · Real" : "AI · Mock";
-  } catch { get("ai-status").textContent = "AI chưa kết nối"; }
+  } catch {
+    // Chỉ lỗi kết nối mới cần sinh viên biết; trạng thái bình thường chỉ hiện với ?staff=1.
+    get("ai-status").textContent = "AI tạm chưa kết nối";
+    get("ai-status").classList.remove("staff-only");
+  }
 }
 
 const tick = String.fromCharCode(96);

@@ -9,7 +9,7 @@ _GET = {
     "/tutor/assets/tutor.css", "/tutor/assets/tutor.js", "/tutor/assets/lessons.js",
     "/tutor/assets/layout.js", "/tutor/assets/lab.js", "/tutor/assets/voice.js",
     "/tutor/assets/pcm-worklet.js", "/tutor/assets/course.js", "/tutor/assets/course.css",
-    "/tutor/assets/img/ptit.png", "/tutor/assets/img/gx/menu.png", "/tutor/assets/img/gx/main.png", "/tutor/assets/img/gx/conndest.png", "/tutor/assets/img/gx/new.png", "/tutor/assets/img/gx/build.png", "/tutor/assets/img/gx/conn.png", "/tutor/assets/img/gx/conntest.png", "/tutor/assets/img/gx/write.png", "/tutor/assets/img/gx/monitor.png", "/tutor/assets/img/gx/modify.png",
+    "/tutor/assets/img/ptit.png", "/tutor/assets/img/favicon.png", "/tutor/assets/img/gx/menu.png", "/tutor/assets/img/gx/main.png", "/tutor/assets/img/gx/conndest.png", "/tutor/assets/img/gx/new.png", "/tutor/assets/img/gx/build.png", "/tutor/assets/img/gx/conn.png", "/tutor/assets/img/gx/conntest.png", "/tutor/assets/img/gx/write.png", "/tutor/assets/img/gx/monitor.png", "/tutor/assets/img/gx/modify.png",
 }
 _POST = {"/tutor-api/v1/chat", "/tutor-api/v1/transcribe"}
 

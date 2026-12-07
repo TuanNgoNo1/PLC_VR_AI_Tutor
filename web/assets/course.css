@@ -229,3 +229,29 @@ details summary { cursor: pointer; margin: 6px 0; }
 .mode-practice .lart h2 { font-size: 1.15rem; }
 .mode-practice .lart .lead { font-size: .95rem; }
 .mode-practice .lnav .btn { padding: .35rem .6rem; font-size: .85rem; }
+
+/* ================= Giao diện v10 cho giáo trình ================= */
+.lart { animation: rise .25s var(--ease); }
+.btn { border-radius: 10px; box-shadow: 0 1px 2px #1e1a1b0f; transition: background .15s var(--ease), border-color .15s var(--ease), box-shadow .15s var(--ease), transform .15s var(--ease); }
+.btn:hover:not(:disabled) { border-color: var(--primary); box-shadow: 0 3px 10px #1e1a1b17; transform: translateY(-1px); }
+.btn:active:not(:disabled) { transform: translateY(0); box-shadow: 0 1px 2px #1e1a1b0f; }
+.btn.pri { background: linear-gradient(180deg, #D21636, var(--primary)); box-shadow: 0 2px 8px #c8102e45; }
+.btn.pri:hover:not(:disabled) { background: linear-gradient(180deg, #C8102E, var(--dark)); box-shadow: 0 5px 14px #c8102e55; }
+.ex { border-radius: 12px; box-shadow: 0 1px 3px #1e1a1b0d; }
+.fb { animation: rise .2s var(--ease); }
+.mods button { transition: background .15s var(--ease), color .15s var(--ease), box-shadow .15s var(--ease), transform .15s var(--ease); }
+.mods button:hover { transform: translateY(-1px); }
+.blk { transition: transform .12s var(--ease), box-shadow .12s var(--ease), background .12s; }
+.blk:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 3px 8px #1e1a1b1f; }
+.shot img { box-shadow: 0 2px 10px #1e1a1b1f; }
+
+/* Giao diện kính mờ: khối nội dung bán trong suốt, vẫn đủ tương phản để đọc */
+[data-theme=glass] .mods { background: transparent; }
+[data-theme=glass] .mods button:hover { background: #ffffffa6; }
+[data-theme=glass] .btn, [data-theme=glass] .opts button, [data-theme=glass] .tg button { background: #ffffffc7; border-color: #ffffffe6; }
+[data-theme=glass] .btn.pri { background: linear-gradient(180deg, #D21636, var(--primary)); border-color: var(--primary); }
+[data-theme=glass] .ex, [data-theme=glass] .lad, [data-theme=glass] details.more { background: #ffffffbf; border-color: #ffffffe6; }
+[data-theme=paper] .btn { box-shadow: none; }
+[data-theme=paper] .ex { box-shadow: none; }
+[data-theme=glass] .mods { background: #ffffff33; border-right-color: #ffffff99; }
+[data-theme=glass] .ex, [data-theme=glass] .lad { background: #ffffffd1; }
