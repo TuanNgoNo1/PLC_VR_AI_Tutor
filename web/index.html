@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" type="image/png" href="/tutor/assets/img/favicon.png?v=10">
-  <link rel="apple-touch-icon" href="/tutor/assets/img/favicon.png?v=10">
+  <link rel="icon" type="image/png" href="/tutor/assets/img/favicon.png?v=11">
+  <link rel="apple-touch-icon" href="/tutor/assets/img/favicon.png?v=11">
   <title>Bài thực hành 2 · Ladder và Servo</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
-  <link rel="stylesheet" href="/tutor/assets/tutor.css?v=10">
-  <link rel="stylesheet" href="/tutor/assets/course.css?v=10">
-  <script type="module" src="/tutor/assets/tutor.js?v=10"></script>
+  <link rel="stylesheet" href="/tutor/assets/tutor.css?v=11">
+  <link rel="stylesheet" href="/tutor/assets/course.css?v=11">
+  <script type="module" src="/tutor/assets/tutor.js?v=11"></script>
 </head>
 <body class="mode-learn">
   <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -30,11 +30,12 @@
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2L12 12v2m0 2.5v.1"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.1"/></symbol>
     <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zm8 0v5h4M9 12h6m-6 4h6"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.9 1.4-1.9-.5-1.2.3-2.1 1.5-2.1H17a4 4 0 0 0 4-4c0-5.5-4-10-9-10Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="14.5" cy="7" r="1"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
   </svg>
   <header class="topbar">
     <div class="brand">
-      <span class="logo"><img src="assets/img/ptit.png?v=10" alt="PTIT"></span>
+      <span class="logo"><img src="assets/img/ptit.png?v=11" alt="PTIT"></span>
       <div><h1>Bài thực hành 2</h1><p>Lập trình Ladder và điều khiển servo · PLC FX3U</p></div>
     </div>
     <div class="modes" role="group" aria-label="Chế độ làm việc">
@@ -45,6 +46,15 @@
       <span id="overall-progress" class="top-pill"></span>
       <span id="lab-status" class="top-pill staff-only" role="status">Lab · đóng</span>
       <span id="ai-status" class="top-pill staff-only" role="status">Đang kiểm tra AI</span>
+      <div class="theme-picker">
+        <button id="open-theme" type="button" class="header-icon" title="Giao diện" aria-label="Chọn giao diện" aria-haspopup="true" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg></button>
+        <div id="theme-menu" class="theme-menu" role="menu" hidden>
+          <p>Giao diện</p>
+          <button type="button" role="menuitemradio" data-theme-choice="ptit"><span class="sw sw-ptit"></span><b>PTIT</b><small>Đỏ trắng, mặc định</small></button>
+          <button type="button" role="menuitemradio" data-theme-choice="paper"><span class="sw sw-paper"></span><b>Giấy</b><small>Tối giản, dễ đọc lâu</small></button>
+          <button type="button" role="menuitemradio" data-theme-choice="glass"><span class="sw sw-glass"></span><b>Kính mờ</b><small>Phong cách liquid glass</small></button>
+        </div>
+      </div>
       <button id="open-help" type="button" class="header-icon" title="Trợ giúp" aria-label="Trợ giúp"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg></button>
     </div>
   </header>

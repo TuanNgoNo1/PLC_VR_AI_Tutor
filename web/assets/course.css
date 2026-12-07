@@ -244,3 +244,14 @@ details summary { cursor: pointer; margin: 6px 0; }
 .blk { transition: transform .12s var(--ease), box-shadow .12s var(--ease), background .12s; }
 .blk:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 3px 8px #1e1a1b1f; }
 .shot img { box-shadow: 0 2px 10px #1e1a1b1f; }
+
+/* Giao diện kính mờ: khối nội dung bán trong suốt, vẫn đủ tương phản để đọc */
+[data-theme=glass] .mods { background: transparent; }
+[data-theme=glass] .mods button:hover { background: #ffffffa6; }
+[data-theme=glass] .btn, [data-theme=glass] .opts button, [data-theme=glass] .tg button { background: #ffffffc7; border-color: #ffffffe6; }
+[data-theme=glass] .btn.pri { background: linear-gradient(180deg, #D21636, var(--primary)); border-color: var(--primary); }
+[data-theme=glass] .ex, [data-theme=glass] .lad, [data-theme=glass] details.more { background: #ffffffbf; border-color: #ffffffe6; }
+[data-theme=paper] .btn { box-shadow: none; }
+[data-theme=paper] .ex { box-shadow: none; }
+[data-theme=glass] .mods { background: #ffffff33; border-right-color: #ffffff99; }
+[data-theme=glass] .ex, [data-theme=glass] .lad { background: #ffffffd1; }
