@@ -101,3 +101,14 @@ Quy trình xử lý: **test theo kịch bản → ghi lỗi → tìm nguyên nh�
 **Vấn đề.** Máy chủ phòng lab không đẩy được mã lên GitHub; mỗi lần cập nhật phải nhắn người trên máy chủ kéo mã và khởi động lại.
 
 **Cách xử lý.** Máy chủ xuất bản vá (`git format-patch`), đã rà thông tin nhạy cảm, để đẩy lên từ máy khác; mọi thay đổi đi qua Pull Request để trưởng nhóm duyệt; đề xuất tác vụ tự cập nhật mỗi 5 phút (kéo mã, chạy test, chỉ khởi động lại khi test đạt).
+
+## 11. Tích hợp AI Bài 1 vào backend chung
+
+| Hiện tượng | Nguyên nhân | Cách xử lý | Kết quả đã kiểm tra |
+| --- | --- | --- | --- |
+| Bản trợ giảng riêng của Unity và backend chung có route chat khác nhau; wrapper chung trước đó trả 403 cho `lesson_id=bai1` | Backend riêng trong `PLC_AI_TUTOR` dùng `/api/v1/chat`; backend chung dùng `/tutor-api/v1/chat`, nhưng wrapper chỉ cho qua Bài 2 dù handler nội bộ có xử lý Bài 1 | Giữ route và schema của backend chung. Cho wrapper nhận các lesson đã có trong schema và giữ kiểm tra header. Chuyển kiến thức, quy tắc và context Bài 1 sang handler chung | Route Bài 1 trả được trong test contract. Toàn bộ 35 test đạt |
+| Scene gửi ID như `rotor_encoder`, trong khi ID đó không mô tả loại thiết bị cho BM25 | Mã object được tối ưu cho Unity, không phải từ khóa kiến thức | Tra nhãn từ registry scene để bổ sung vào truy xuất. Chỉ server quyết định highlight với ID hợp lệ và thiết bị đang chọn | Test xác nhận context object được gửi tới prompt và Bài 2 không nhận action của Bài 1 |
+| Snapshot có thể cũ hoặc thiếu trường khi người học hỏi điểm, bước, dây hay PLC hiện tại | Dữ liệu trạng thái được Unity gửi theo từng phiên và có thể mất kết nối | Kiểm tra schema, timestamp và tuổi snapshot trước khi trả lời trạng thái. Khi không hợp lệ, nói rõ chưa có trạng thái mới | Quy tắc `current_data` giới hạn snapshot hợp lệ. Test trạng thái Bài 1 đạt |
+| Người học yêu cầu toàn bộ dây hoặc hỏi chân thiết bị thật từ mapping scene | Bảng dây của Unity mô tả đầu nối trong mô phỏng, không đại diện mọi model phần cứng | Chỉ dựng bảng khi đoạn `B1-WIRE-15` có đủ ba bước và 15 cặp. Prompt nhắc giới hạn mô phỏng và yêu cầu đối chiếu manual cho thiết bị thật | Bảng trả đúng 15 cặp có nguồn. Eval sau tích hợp đạt top-5 19/19 và không lẫn KB hai bài |
+
+Lịch sử câu hỏi nối tiếp được dùng cho cả hai bài trong phạm vi session hiện có. Sau tích hợp, Bài 1 đạt 19/19 top-5; Bài 2 giữ 44/44 top-5 như trước thay đổi. Bộ Gemini thật được chạy với key nhưng nhận HTTP 503/504 ở 8/10 tình huống, nên cần chạy lại trước khi kết luận chất lượng câu trả lời. `docs/BAI1_AI.md` có thêm chi tiết kiến trúc và giới hạn đánh giá.

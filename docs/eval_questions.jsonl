@@ -34,6 +34,10 @@
 {"lesson_id": "bai1", "question": "Nên kiểm tra từ đâu khi hai test không đạt?", "expected": "B1-TEST-01"}
 {"lesson_id": "bai1", "question": "Thiết bị này dùng để làm gì?", "expected": "SH-PLC-01", "object_id": "PC3"}
 {"lesson_id": "bai1", "question": "Liệt kê 15 cặp dây cần nối", "expected": "B1-WIRE-15"}
+{"lesson_id": "bai1", "question": "Encoder phản hồi gì và kênh A B có tác dụng gì?", "expected": "SH-ENC-01", "group": "bai1-follow-up"}
+{"lesson_id": "bai1", "question": "Thế còn chiều quay thì sao?", "previous": ["Encoder phản hồi gì và kênh A B có tác dụng gì?"], "expected": "SH-ENC-01", "group": "bai1-follow-up"}
+{"lesson_id": "bai1", "question": "Trong Bài 1, Test 1 và Test 2 đánh giá khác nhau thế nào?", "expected": "B1-TEST-03", "group": "bai1-follow-up"}
+{"lesson_id": "bai1", "question": "Còn Test 2 kiểm tra gì?", "previous": ["Trong Bài 1, Test 1 và Test 2 đánh giá khác nhau thế nào?"], "expected": "B1-TEST-03", "group": "bai1-follow-up"}
 {"lesson_id": "bai2", "question": "Nút SET tốc độ trên HMI Bài 1 ghi vào ô nhớ nào?", "expected": "B2-HMI-001"}
 {"lesson_id": "bai2", "question": "Bấm START ở Bài 1 thì PLC bật bit gì?", "expected": "B2-HMI-001"}
 {"lesson_id": "bai2", "question": "Lệnh MUL D146 K5000 D150 nghĩa là gì?", "expected": "B2-INS-001"}

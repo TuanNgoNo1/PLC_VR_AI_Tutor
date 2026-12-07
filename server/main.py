@@ -168,7 +168,7 @@ async def chat(
         if request.lesson_id == "bai1" and request.context and request.context.object_id:
             label = SCENE_OBJECT_LABELS.get(request.context.object_id, "")
         previous = [question for question, _ in app.state.history.get(session, [])]
-        chunks = indexes[request.lesson_id].search(request, label, previous if request.lesson_id == "bai2" else None)
+        chunks = indexes[request.lesson_id].search(request, label, previous)
         if request.lesson_id == "bai1" and (table := wiring_table(request, chunks)) is not None:
             return table
         try:
@@ -283,8 +283,8 @@ async def lab_access() -> JSONResponse:
 
 @tutor_api.post("/v1/chat", max_body_size=16_384)
 async def tutor_chat(request: Request, payload: ChatRequest) -> ChatResponse:
-    if payload.lesson_id != "bai2":
-        raise HTTPException(403, "Web Tutor chỉ phục vụ Bài 2.")
+    if payload.lesson_id not in ("bai1", "bai2"):
+        raise HTTPException(403, "Bài học này không được Tutor hỗ trợ.")
     check_tutor_request(request)
     return await chat(payload)
 
