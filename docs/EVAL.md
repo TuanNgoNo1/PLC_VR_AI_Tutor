@@ -4,7 +4,7 @@ Sinh tự động bởi `tools/eval_retrieval.py`, không gọi Gemini. Đo vi�
 
 | Bài | Số câu | Top-1 | Top-5 | Lẫn nguồn bài kia |
 | --- | --- | --- | --- | --- |
-| bai1 | 15 | 13/15 (87%) | 15/15 (100%) | 0 |
+| bai1 | 19 | 17/19 (89%) | 19/19 (100%) | 0 |
 | bai2 | 44 | 37/44 (84%) | 44/44 (100%) | 0 |
 
 | Bài | Câu hỏi | Kỳ vọng | Top-5 trả về | Top-1 | Top-5 | Lẫn |
@@ -45,6 +45,10 @@ Sinh tự động bởi `tools/eval_retrieval.py`, không gọi Gemini. Đo vi�
 | bai1 | Nên kiểm tra từ đâu khi hai test không đạt? | B1-TEST-01 | B1-TEST-01, SH-MOTOR-01, B1-TEST-03, B1-WIRE-01, B1-VR-01 | ✓ | ✓ |  |
 | bai1 | Thiết bị này dùng để làm gì? | SH-PLC-01 | B1-PLC-IO, B1-WIRE-15, SH-ENC-001, SH-PLC-01, B1-WIRE-03 |  | ✓ |  |
 | bai1 | Liệt kê 15 cặp dây cần nối | B1-WIRE-15 | B1-WIRE-15, B1-VR-01, B1-WIRE-02, B1-WIRE-01, B1-WIRE-03 | ✓ | ✓ |  |
+| bai1 | Encoder phản hồi gì và kênh A B có tác dụng gì? | SH-ENC-01 | SH-ENC-01, SH-ENC-001, B1-WIRE-15, B1-SERVO-001, B1-TEST-04 | ✓ | ✓ |  |
+| bai1 | Encoder phản hồi gì và kênh A B có tác dụng gì? → Thế còn chiều quay thì sao? | SH-ENC-01 | SH-ENC-01, SH-ENC-001, SH-MOTOR-01, B1-TEST-03, B1-WIRE-15 | ✓ | ✓ |  |
+| bai1 | Trong Bài 1, Test 1 và Test 2 đánh giá khác nhau thế nào? | B1-TEST-03 | B1-TEST-03, B1-WIRE-15, B1-VR-01, B1-TEST-01, SH-ENC-02 | ✓ | ✓ |  |
+| bai1 | Trong Bài 1, Test 1 và Test 2 đánh giá khác nhau thế nào? → Còn Test 2 kiểm tra gì? | B1-TEST-03 | B1-TEST-03, B1-TEST-01, B1-WIRE-15, B1-VR-01, B1-TEST-04 | ✓ | ✓ |  |
 | bai2 | Nút SET tốc độ trên HMI Bài 1 ghi vào ô nhớ nào? | B2-HMI-001 | B2-HMI-001, B2-GX-006, B2-INS-005, B2-TEST-003, B2-UNIT-002 | ✓ | ✓ |  |
 | bai2 | Bấm START ở Bài 1 thì PLC bật bit gì? | B2-HMI-001 | B2-HMI-001, B2-TEST-003, B2-GX-004, B2-GX-006, B2-GX-005 | ✓ | ✓ |  |
 | bai2 | Lệnh MUL D146 K5000 D150 nghĩa là gì? | B2-INS-001 | B2-INS-001, B2-UNIT-001, B2-DBG-001, B2-LAD-006, B2-INS-002 | ✓ | ✓ |  |
@@ -71,10 +75,12 @@ Sinh tự động bởi `tools/eval_retrieval.py`, không gọi Gemini. Đo vi�
 
 ## Câu hỏi nối tiếp: có và không dùng lịch sử hội thoại
 
-Top-1 khi chỉ dùng câu hiện tại: 3/7. Top-1 khi mượn từ khóa câu trước: 6/7.
+Top-1 khi chỉ dùng câu hiện tại: 5/9. Top-1 khi mượn từ khóa câu trước: 8/9.
 
 | Hội thoại | Kỳ vọng | Hạng khi không có lịch sử | Hạng khi có lịch sử |
 | --- | --- | --- | --- |
+| Encoder phản hồi gì và kênh A B có tác dụng gì? → Thế còn chiều quay thì sao? | SH-ENC-01 | 1 | 1 |
+| Trong Bài 1, Test 1 và Test 2 đánh giá khác nhau thế nào? → Còn Test 2 kiểm tra gì? | B1-TEST-03 | 1 | 1 |
 | Lệnh DPLSY trong MAIN là gì? → nó có mấy toán hạng? | B2-INS-004 | 5 | 2 |
 | Modify Value dùng để làm gì? → bấm ở đâu để mở? | B2-GX-006 | 3 | 1 |
 | Vì sao 10 RPM ra 833 Hz? → sao lại chia 60? | B2-INS-002 | 1 | 1 |

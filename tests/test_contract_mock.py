@@ -50,8 +50,8 @@ def test_transcribe_accepts_mono_rejects_stereo_and_long():
     assert client.post("/api/v1/transcribe", files={"audio": ("a.txt", b"not wav", "text/plain")}).status_code == 400
 
 
-def test_web_alias_is_bai2_only_and_needs_header():
+def test_web_alias_accepts_bai1_and_requires_header():
     body = {"lesson_id": "bai1", "session_id": "t", "question": "x"}
-    assert client.post("/tutor-api/v1/chat", json=body, headers={"X-Tutor-Request": "1"}).status_code == 403
+    assert client.post("/tutor-api/v1/chat", json=body, headers={"X-Tutor-Request": "1"}).status_code == 200
     body["lesson_id"] = "bai2"
     assert client.post("/tutor-api/v1/chat", json=body).status_code == 403
