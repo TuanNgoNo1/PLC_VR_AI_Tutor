@@ -1,7 +1,10 @@
-import {mountCourse} from "./course.js?v=9";
-import {setupLayout} from "./layout.js?v=9";
-import {recordMono, MAX_SECONDS} from "./voice.js?v=9";
-import {startLab, latestTelemetry} from "./lab.js?v=9";
+import {mountCourse} from "./course.js?v=10";
+import {setupLayout} from "./layout.js?v=10";
+import {recordMono, MAX_SECONDS} from "./voice.js?v=10";
+import {startLab, latestTelemetry} from "./lab.js?v=10";
+
+// ?staff=1 hiện trạng thái Lab và chế độ AI cho người quản trị; sinh viên không cần thấy.
+if (new URLSearchParams(location.search).has("staff")) document.body.classList.add("staff");
 
 const get = (id) => document.getElementById(id);
 // crypto.randomUUID chỉ có trên HTTPS/localhost; trang Lab chạy HTTP nên cần phương án dự phòng.
@@ -71,7 +74,11 @@ async function health() {
   try {
     const state = await request("/health", {cache: "no-store"});
     get("ai-status").textContent = state.mode === "real" ? "AI · Real" : "AI · Mock";
-  } catch { get("ai-status").textContent = "AI chưa kết nối"; }
+  } catch {
+    // Chỉ lỗi kết nối mới cần sinh viên biết; trạng thái bình thường chỉ hiện với ?staff=1.
+    get("ai-status").textContent = "AI tạm chưa kết nối";
+    get("ai-status").classList.remove("staff-only");
+  }
 }
 
 const tick = String.fromCharCode(96);

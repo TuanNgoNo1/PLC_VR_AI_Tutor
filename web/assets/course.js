@@ -595,7 +595,7 @@ ${sec("Chạy", "Mô phỏng sư phạm rung Step 0", `
 };
 
 /* ================================================================== BÀI 6 · GX WORKS2 TỪNG BƯỚC */
-const IMG = (f) => `assets/img/gx/${f}.png?v=9`;
+const IMG = (f) => `assets/img/gx/${f}.png?v=10`;
 const GX = [
   {t: "Mở phiên GX Works2", w: "Trang này → panel GX Works2 (chế độ Thực hành)",
     d: ["Bấm nút <b>Thực hành</b> ở thanh trên cùng. Panel <b>GX Works2</b> chỉ mở khi Lab đã được cấp quyền.", "Màn hình đăng nhập Apache Guacamole hiện ra: nhập tài khoản, mật khẩu được cấp, bấm <b>Login</b>.", "Mở GX Works2 trên màn hình Windows từ xa (biểu tượng MELSOFT GX Works2)."],

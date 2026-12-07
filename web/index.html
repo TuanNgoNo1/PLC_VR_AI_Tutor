@@ -3,14 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" href="data:,">
-  <title>P-DTwin · Bài thực hành 2</title>
+  <link rel="icon" type="image/png" href="/tutor/assets/img/favicon.png?v=10">
+  <link rel="apple-touch-icon" href="/tutor/assets/img/favicon.png?v=10">
+  <title>Bài thực hành 2 · Ladder và Servo</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
-  <link rel="stylesheet" href="/tutor/assets/tutor.css?v=9">
-  <link rel="stylesheet" href="/tutor/assets/course.css?v=9">
-  <script type="module" src="/tutor/assets/tutor.js?v=9"></script>
+  <link rel="stylesheet" href="/tutor/assets/tutor.css?v=10">
+  <link rel="stylesheet" href="/tutor/assets/course.css?v=10">
+  <script type="module" src="/tutor/assets/tutor.js?v=10"></script>
 </head>
 <body class="mode-learn">
   <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -33,17 +34,17 @@
   </svg>
   <header class="topbar">
     <div class="brand">
-      <span class="logo"><img src="assets/img/ptit.png?v=9" alt="PTIT"></span>
-      <div><h1>P-DTwin · Bài thực hành 2</h1><p>Lập trình Ladder và điều khiển Servo</p></div>
+      <span class="logo"><img src="assets/img/ptit.png?v=10" alt="PTIT"></span>
+      <div><h1>Bài thực hành 2</h1><p>Lập trình Ladder và điều khiển servo · PLC FX3U</p></div>
     </div>
     <div class="modes" role="group" aria-label="Chế độ làm việc">
-      <button type="button" data-mode="learn" aria-pressed="true">Học</button>
-      <button type="button" data-mode="practice" aria-pressed="false">Thực hành</button>
+      <button type="button" data-mode="learn" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>Học</button>
+      <button type="button" data-mode="practice" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-chip"/></svg>Thực hành</button>
     </div>
     <div class="top-status">
       <span id="overall-progress" class="top-pill"></span>
-      <span id="lab-status" class="top-pill" role="status">Lab · chờ cấp quyền</span>
-      <span id="ai-status" class="top-pill" role="status">Đang kiểm tra AI</span>
+      <span id="lab-status" class="top-pill staff-only" role="status">Lab · đóng</span>
+      <span id="ai-status" class="top-pill staff-only" role="status">Đang kiểm tra AI</span>
       <button id="open-help" type="button" class="header-icon" title="Trợ giúp" aria-label="Trợ giúp"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg></button>
     </div>
   </header>
@@ -85,22 +86,22 @@
     <section class="panel lab-panel" id="gx-panel" aria-labelledby="gx-title">
       <header class="panel-head">
         <h2 id="gx-title"><svg class="icon"><use href="#i-chip"/></svg>GX Works2</h2>
-        <span id="gx-status" class="badge">Chờ cấp quyền Lab</span>
+        <span id="gx-status" class="badge">Phòng thực hành chưa mở</span>
         <button class="panel-toggle" type="button" data-expand="gx-panel" aria-label="Phóng to GX Works2" title="Phóng to GX Works2"><svg class="icon"><use href="#i-expand"/></svg></button>
       </header>
       <div id="gx-frame" class="frame-host" hidden></div>
-      <div class="lab-wait" id="gx-wait"><b>GX Works2 chưa mở.</b><span>Phiên GX Works2 thật (qua Guacamole) chỉ mở khi server cấp quyền Lab cho ca và trạm của bạn.</span></div>
+      <div class="lab-wait" id="gx-wait"><b>GX Works2 chưa mở.</b><span>GX Works2 trên máy trạm sẽ hiện ở đây khi giảng viên mở buổi thực hành.</span></div>
     </section>
     <div class="splitter col" tabindex="0" role="separator" aria-orientation="vertical" aria-label="Đổi chiều rộng cột giám sát" data-resize="right"></div>
     <div class="stack right" id="monitor-stack">
       <section class="panel lab-panel" id="unity-panel" aria-labelledby="unity-title">
         <header class="panel-head">
           <h2 id="unity-title"><svg class="icon"><use href="#i-cube"/></svg>Unity Digital Twin</h2>
-          <span id="unity-status" class="badge">Chờ cấp quyền Lab</span>
+          <span id="unity-status" class="badge">Phòng thực hành chưa mở</span>
           <button class="panel-toggle" type="button" data-expand="unity-panel" aria-label="Phóng to Unity" title="Phóng to Unity"><svg class="icon"><use href="#i-expand"/></svg></button>
         </header>
         <div id="unity-frame" class="frame-host" hidden></div>
-        <div class="lab-wait" id="unity-wait"><b>Unity Digital Twin chưa kết nối.</b><span>Mô hình Unity, telemetry RS485 và bộ chấm điểm chỉ hiển thị dữ liệu thật khi Lab được cấp quyền. Trang không tạo dữ liệu giả.</span></div>
+        <div class="lab-wait" id="unity-wait"><b>Unity Digital Twin chưa kết nối.</b><span>Mô hình 3D, số liệu từ động cơ và bộ chấm điểm sẽ hiện khi giảng viên mở buổi thực hành.</span></div>
         <dl class="metrics lab-only" hidden>
           <div><dt>Tốc độ đặt</dt><dd id="set-rpm">—</dd></div>
           <div><dt>RPM phản hồi</dt><dd id="actual-rpm">—</dd></div>
@@ -114,11 +115,11 @@
       <section class="panel lab-panel" id="camera-panel" aria-labelledby="camera-title">
         <header class="panel-head">
           <h2 id="camera-title"><svg class="icon"><use href="#i-camera"/></svg>Camera</h2>
-          <span id="camera-status" class="badge">Chờ cấp quyền Lab</span>
+          <span id="camera-status" class="badge">Phòng thực hành chưa mở</span>
           <button class="panel-toggle" type="button" data-expand="camera-panel" aria-label="Phóng to Camera" title="Phóng to Camera"><svg class="icon"><use href="#i-expand"/></svg></button>
         </header>
         <div id="camera-frame" class="frame-host" hidden></div>
-        <div class="lab-wait" id="camera-wait"><b>Camera trạm chưa kết nối.</b><span>Hình ảnh bộ thực hành vật lý chỉ mở khi Lab được cấp quyền.</span></div>
+        <div class="lab-wait" id="camera-wait"><b>Camera trạm chưa kết nối.</b><span>Hình ảnh bộ thí nghiệm thật sẽ hiện khi giảng viên mở buổi thực hành.</span></div>
       </section>
     </div>
   </main>
