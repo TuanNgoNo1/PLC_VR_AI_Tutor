@@ -61,6 +61,12 @@ namespace PDTwin.Point
         public event Action PrimaryRequested;
         public event Action SubmitRequested;
         public event Action<int> ReviewTestRequested;
+        public bool VrWorkspaceEnabled { get; set; }
+        public bool DetailsExpanded => drawerOverlay != null && drawerOverlay.activeSelf;
+        public void SetDetailsExpanded(bool expanded)
+        {
+            if (drawerOverlay != null) drawerOverlay.SetActive(expanded);
+        }
 
         public static PointRuntimePanel Create(string title)
         {
@@ -88,6 +94,7 @@ namespace PDTwin.Point
 
         private void LateUpdate()
         {
+            if (VrWorkspaceEnabled) return;
             RectTransform canvasRect = transform as RectTransform;
             if (canvasRect == null || drawerRect == null)
                 return;
@@ -257,7 +264,10 @@ namespace PDTwin.Point
             button.onClick.AddListener(() =>
             {
                 if (capturedIndex > 0)
+                {
                     ReviewTestRequested?.Invoke(capturedIndex - 1);
+                    if (VrWorkspaceEnabled) SetDetailsExpanded(true);
+                }
             });
 
             Outline outline = card.EnsureUiComponent<Outline>();
@@ -497,7 +507,7 @@ namespace PDTwin.Point
                 row.state.color = PDTwinRuntimeTheme.HealthColor(item.health);
                 row.card.color = item.selected ? PDTwinRuntimeTheme.PtitRedSoft : PDTwinRuntimeTheme.Surface;
                 row.outline.enabled = item.selected;
-                row.button.interactable = item.interactive;
+                row.button.interactable = item.interactive || (VrWorkspaceEnabled && i > 0);
             }
         }
 

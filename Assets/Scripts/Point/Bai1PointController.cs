@@ -586,9 +586,9 @@ namespace PDTwin.Point
         {
             if (collector.IsCollecting || index < 0 || index >= tests.Length) return;
             bool submitted = PDTwinBridge.IsSubmitted || submittedLocally;
-            if (!submitted && index >= currentTest) return;
+            if (!submitted && index >= currentTest && !panel.VrWorkspaceEnabled) return;
             if (submitted && tests[index].bestEvaluation == null && !tests[index].Resolved) return;
-            reviewedTest = index;
+            reviewedTest = panel.VrWorkspaceEnabled && index == currentTest ? -1 : index;
             RefreshPanel();
         }
 
@@ -815,7 +815,7 @@ namespace PDTwin.Point
         private void ConfigureActions(TestRecord record, bool submitted)
         {
             if (submitted) { panel.SetActions("ĐÃ KHÓA BÀI", false, false); return; }
-            if (reviewedTest >= 0) { panel.SetActions("QUAY LẠI TEST 2", true, tests[1].Resolved); return; }
+            if (reviewedTest >= 0) { panel.SetActions($"QUAY LẠI TEST {currentTest + 1}", true, tests[1].Resolved); return; }
             bool wiringReady = correctWires >= ExpectedWireCount;
             bool submitReady = currentTest == 1 && tests[1].Resolved && !collector.IsCollecting;
             if (collector.IsCollecting) { panel.SetActions("ĐANG CHẤM...", false, false); return; }

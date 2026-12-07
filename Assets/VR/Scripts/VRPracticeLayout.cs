@@ -7,12 +7,23 @@ public sealed class VRPracticeLayout : MonoBehaviour
  Camera eye;
  Vector3 anchor;
  Quaternion facing;
+ VRWorkspaceLayout workspaceLayout;
  readonly Vector3[] corners=new Vector3[4];
  public void Initialize(Camera camera,Vector3 viewingPoint,Quaternion rotation)
  { eye=camera;anchor=viewingPoint;facing=Quaternion.Euler(0,rotation.eulerAngles.y,0); }
  void LateUpdate()
  {
   if(eye==null)return;
+  if(gameObject.scene.name=="Sy_scene")
+  {
+   if(workspaceLayout==null)workspaceLayout=gameObject.AddComponent<VRWorkspaceLayout>();
+   if(workspaceLayout.Layout(eye,facing))
+   {
+    foreach(var modal in FindObjectsByType<Canvas>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+     if(modal.gameObject.scene==gameObject.scene && modal.name=="StepResultPopup_Canvas")Place(modal,"Card",0.72f,0.8f,0f,0f);
+    return;
+   }
+  }
   Canvas workspace=null,returnCanvas=null;
   foreach(var canvas in FindObjectsByType<Canvas>(FindObjectsInactive.Include,FindObjectsSortMode.None))
   {
@@ -77,10 +88,16 @@ public sealed class VRPracticeLayout : MonoBehaviour
    }
   }
   if(!found || bounds.size.x<0.001f)return;
+  bool modal = contentName == "Card";
+  if(modal)
+  {
+   distance=VRPanelClearance.Distance(eye, facing*Vector3.forward);
+   width=distance*0.65f;
+  }
   canvas.renderMode=RenderMode.WorldSpace;canvas.worldCamera=eye;
   Quaternion rotation=facing*Quaternion.Euler(-pitch,yaw,0);
   float scale=width/bounds.size.x;
-  Vector3 center=anchor+rotation*Vector3.forward*distance;
+  Vector3 center=(modal ? eye.transform.position : anchor)+rotation*Vector3.forward*distance;
   root.rotation=rotation;
   float parentScale=root.parent!=null?root.parent.lossyScale.x:1f;
   root.localScale=Vector3.one*(scale/Mathf.Max(Mathf.Abs(parentScale),0.00001f));

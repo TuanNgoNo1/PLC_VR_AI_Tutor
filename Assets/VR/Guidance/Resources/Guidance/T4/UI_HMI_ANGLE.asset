@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PDTwin.Guidance.GuidanceContent
   id: UI_HMI_ANGLE
   title: "V\u1ECB tr\xED \u0111\u1EB7t theo \u0111\u1ED9"
-  body: "Nh\u1EADp g\xF3c quay m\u1EE5c ti\xEAu, t\xEDnh b\u1EB1ng \u0111\u1ED9."
+  body: "Dùng nút − và + để giảm hoặc tăng 10 độ mỗi lần nhấn. Nhấn SET để xác nhận."
   mode: 1
   voice: {fileID: 0}

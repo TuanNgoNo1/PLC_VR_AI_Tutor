@@ -22,6 +22,7 @@ namespace PDTwin.Guidance
         XRSimpleInteractable selectB;
         LineRenderer demoWire;
         Material demoMaterial;
+        Vector3 demoViewShift;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetGuidanceSession()
@@ -67,7 +68,10 @@ namespace PDTwin.Guidance
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(demoRoot, gameObject.scene);
             CenterIntroduction(0.48f);
             demoRoot.transform.SetPositionAndRotation(tutorialEye.transform.position + popup.transform.rotation * new Vector3(0, -0.3f, 1.6f), popup.transform.rotation);
-            demoMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+            // Preserve the board's existing placement; approach it with the viewer instead.
+            demoViewShift = Vector3.ProjectOnPlane(popup.transform.forward, Vector3.up).normalized * 0.35f;
+            tutorialRig.position += demoViewShift;
+            demoMaterial = new Material(Resources.Load<Material>("Guidance/GuidanceUnlit"));
             demoMaterial.SetColor("_BaseColor", new Color(1f, 0.72f, 0.15f));
             socketA = CreateDemoSocket("A", -0.16f, out selectA);
             socketB = CreateDemoSocket("B", 0.16f, out selectB);            selectA.selectEntered.AddListener(SelectDemoA);
@@ -109,6 +113,7 @@ namespace PDTwin.Guidance
             var text = textObject.AddComponent<TMPro.TextMeshPro>();
             text.font = popup.body.font;
             text.text = label == "A" ? "A · 5VDC" : "B · +V0";
+            text.color = Color.black;
             text.fontSize = 0.18f / scale;
             text.alignment = TMPro.TextAlignmentOptions.Center;
             text.rectTransform.sizeDelta = new Vector2(0.2f / scale, 0.04f / scale);            return socket;
@@ -181,6 +186,8 @@ namespace PDTwin.Guidance
         }
         void CleanupWiringDemo()
         {
+            if (tutorialRig != null) tutorialRig.position -= demoViewShift;
+            demoViewShift = Vector3.zero;
             if (selectA != null) selectA.selectEntered.RemoveListener(SelectDemoA);
             if (selectB != null) selectB.selectEntered.RemoveListener(SelectDemoB);
             if (demoRoot != null) { demoRoot.SetActive(false); ReleaseTutorialObject(demoRoot); }

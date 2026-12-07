@@ -56,7 +56,7 @@ Các script desktop hiện vẫn có thể bố trí lại Canvas khi đổi bư
 2. Mở Meta Quest Link trên PC, đặt Meta làm active OpenXR runtime, kết nối Quest 2 và vào Quest Link trong kính.
 3. Chọn Build Profile Windows để thử PC VR; không dùng bản WebGL để đánh giá XR native. Không cần build để thử Play trong Editor tương thích.
 4. Chọn `Tools > Digital Twin > VR Milestone 1 > Enable VR for next Play`.
-5. Mở Sy_scene rồi Play. Menu này lưu lựa chọn qua các lần Play; dùng menu Desktop mode để tắt. Với standalone Windows player có thể truyền `-vr`.
+5. Mở Sy_scene rồi Play. Menu này lưu lựa chọn qua các lần Play trong Editor; dùng menu Desktop mode để tắt. Bản Windows player mặc định khởi động VR, không phụ thuộc lựa chọn trong Editor. Truyền `-desktop` để chạy desktop hoặc `-vr` để yêu cầu VR rõ ràng; nếu có cả hai thì `-desktop` được ưu tiên. Khi XR không khởi tạo được, session khôi phục desktop.
 6. Kiểm tra log `[XR M1]`: active hoặc desktop retained. Chỉ có loader không đủ; script còn chờ display subsystem chạy tối đa 5 giây.
 7. Nhìn trái/phải/lên/xuống: môi trường phải đứng yên, hướng nhìn thay đổi tự nhiên.
 8. Di chuyển hai controller riêng rẽ, kiểm tra model và hai laser. Không có dịch chuyển/đổi hướng nhân tạo khi dùng joystick.

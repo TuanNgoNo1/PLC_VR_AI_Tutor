@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PDTwin.Guidance.GuidanceContent
   id: UI_HMI_ROTATIONS
   title: "V\u1ECB tr\xED \u0111\u1EB7t theo v\xF2ng"
-  body: "Nh\u1EADp s\u1ED1 v\xF2ng quay m\u1EE5c ti\xEAu."
+  body: "Dùng nút − và + để giảm hoặc tăng 1 vòng mỗi lần nhấn. Nhấn SET để xác nhận."
   mode: 1
   voice: {fileID: 0}

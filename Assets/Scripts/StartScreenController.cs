@@ -186,12 +186,12 @@ public class StartScreenController : MonoBehaviour
 
     public void ShowPractice()
     {
-        SceneManager.LoadScene(practiceSceneName);
+        SceneManager.LoadScene(practiceSceneName, LoadSceneMode.Single);
     }
 
     public void LoadPracticeScene()
     {
-        SceneManager.LoadScene(practiceSceneName);
+        SceneManager.LoadScene(practiceSceneName, LoadSceneMode.Single);
     }
 
     public void ShowIntroduction()
@@ -228,7 +228,7 @@ public class StartScreenController : MonoBehaviour
         if (currentPageIndex >= pages.Length - 1)
         {
             ContinuePracticeFromGuide = true;
-            SceneManager.LoadScene(practiceSceneName);
+            SceneManager.LoadScene(practiceSceneName, LoadSceneMode.Single);
             return;
         }
 

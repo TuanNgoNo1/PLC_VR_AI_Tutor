@@ -32,7 +32,9 @@ namespace PDTwin.Guidance
             popup.PlaceTooltip(null);
             displayed = null;
             var facing = Quaternion.LookRotation(tutorialEye.transform.forward, Vector3.up);
-            popup.transform.SetPositionAndRotation(tutorialEye.transform.position + facing * new Vector3(0, height, 1.6f), facing);
+            float distance = gameObject.scene.name == "Sy_scene" ? VRPanelClearance.Distance(tutorialEye, facing * Vector3.forward) : 1.6f;
+            popup.transform.localScale = Vector3.one * (0.0012f * distance / 1.6f);
+            popup.transform.SetPositionAndRotation(tutorialEye.transform.position + facing * new Vector3(0, height, distance), facing);
         }
 
         public void BeginControllerTutorial(Transform rig, Camera eye)
@@ -73,7 +75,7 @@ namespace PDTwin.Guidance
             target.AddComponent<SphereCollider>().radius = 0.17f;
             var ring = target.AddComponent<LineRenderer>();
             ring.useWorldSpace = false; ring.loop = true; ring.positionCount = 64; ring.widthMultiplier = 0.018f;
-            targetMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+            targetMaterial = new Material(Resources.Load<Material>("Guidance/GuidanceUnlit"));
             targetMaterial.SetColor("_BaseColor", new Color(0.1f, 1f, 0.7f));
             ring.sharedMaterial = targetMaterial;
             for (int i = 0; i < 64; i++)

@@ -25,10 +25,11 @@ namespace PDTwin.Guidance
         }
         static void Loaded(Scene scene, LoadSceneMode mode)
         {
+            if (FindFirstObjectByType<VRMinimalTest>() != null) return;
             if (scene.name != "Sy_scene" && scene.name != "StartScene") return;
             if (scene.name == "StartScene")
             {
-                bool vr = Application.platform == RuntimePlatform.Android || System.Array.Exists(System.Environment.GetCommandLineArgs(), a => a == "-vr") || PlayerPrefs.GetInt("DigitalTwin.M1.EnableVR", 0) == 1;
+                bool vr = VRLaunchMode.Requested;
                 if (!vr && FindFirstObjectByType<StartScreenController>() == null)
                 {
                     var legacy = Resources.Load<GameObject>("Guidance/LegacyStartScreen");
@@ -133,7 +134,7 @@ namespace PDTwin.Guidance
             if (loadingPractice) return;
             loadingPractice = true;
             StartScreenController.ContinuePracticeFromGuide = true;
-            SceneManager.LoadScene("Sy_scene");
+            SceneManager.LoadScene("Sy_scene", LoadSceneMode.Single);
         }
         void Attach(GameObject target, string content)
         {

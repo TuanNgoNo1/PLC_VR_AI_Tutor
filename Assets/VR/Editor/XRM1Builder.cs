@@ -14,9 +14,13 @@ public static class XRM1Builder
 {
  const string Sample="Assets/Samples/XR Interaction Toolkit/3.3.1/Starter Assets/";
  [MenuItem("Tools/Digital Twin/VR Milestone 1/Enable VR for next Play")]
- public static void EnableVR(){PlayerPrefs.SetInt("DigitalTwin.M1.EnableVR",1);PlayerPrefs.Save();Debug.Log("[XR M1] VR enabled for Sy_scene. Start Quest Link before Play.");}
+ public static void EnableVR(){if(EditorApplication.isPlayingOrWillChangePlaymode)return;PlayerPrefs.SetInt("DigitalTwin.M1.EnableVR",1);PlayerPrefs.Save();Debug.Log("[XR M1] VR enabled for StartScene and Sy_scene on the next Play. This preference remains enabled until Desktop mode is selected.");}
  [MenuItem("Tools/Digital Twin/VR Milestone 1/Desktop mode")]
- public static void Desktop(){PlayerPrefs.DeleteKey("DigitalTwin.M1.EnableVR");PlayerPrefs.Save();Debug.Log("[XR M1] Desktop mode enabled.");}
+ public static void Desktop(){if(EditorApplication.isPlayingOrWillChangePlaymode)return;PlayerPrefs.DeleteKey("DigitalTwin.M1.EnableVR");PlayerPrefs.Save();Debug.Log("[XR M1] Desktop mode enabled for the next Play.");}
+ [MenuItem("Tools/Digital Twin/VR Milestone 1/Enable VR for next Play",true)]
+ static bool ValidateEnableVR(){Menu.SetChecked("Tools/Digital Twin/VR Milestone 1/Enable VR for next Play",PlayerPrefs.GetInt("DigitalTwin.M1.EnableVR",0)==1);return !EditorApplication.isPlayingOrWillChangePlaymode;}
+ [MenuItem("Tools/Digital Twin/VR Milestone 1/Desktop mode",true)]
+ static bool ValidateDesktop(){Menu.SetChecked("Tools/Digital Twin/VR Milestone 1/Desktop mode",PlayerPrefs.GetInt("DigitalTwin.M1.EnableVR",0)!=1);return !EditorApplication.isPlayingOrWillChangePlaymode;}
  public static string Build()
  {
   const string output="Assets/VR/Prefabs/XR_PlayerRig.prefab";

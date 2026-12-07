@@ -42,6 +42,8 @@ public static class PageOneSceneSetup
         EditorApplication.playModeStateChanged -= ApplyAfterPlayMode;
 
         Scene scene = SceneManager.GetSceneByPath(ScenePath);
+        // Automatic legacy checks must not reopen scenes or rebuild the VR-only StartScene.
+        if (!scene.isLoaded || FindInScene(scene, "Trang 1") == null) return;
         bool closeAfterSetup = !scene.isLoaded;
         if (closeAfterSetup)
         {

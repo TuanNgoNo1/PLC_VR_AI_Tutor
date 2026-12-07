@@ -53,10 +53,12 @@ namespace PDTwin.Guidance
                 foreach (var canvas in root.GetComponentsInChildren<Canvas>(true))
                 {
                     bool isHmi = canvas.name.Contains("HMI");
-                    bool isTest = canvas.name == "PDTwinPointRuntime_Canvas";
+                    bool isTest = canvas.name == "PDTwinPointRuntime_Canvas" || canvas.name == "VRWorkspace_Canvas";
                     if (!isHmi && !isTest) continue;
                     foreach (var item in canvas.GetComponentsInChildren<Transform>(true))
                     {
+                        if (isHmi && (item.name == "RotInput" || item.name == "AngleInput"))
+                            VRHmiStepper.Ensure(item.GetComponent<TMP_InputField>(), item.name == "RotInput" ? 1f : 10f);
                         string id;
                         if ((isHmi ? hmi : tests).TryGetValue(item.name, out id)) binding.Attach(item.gameObject, id, "T4");
                         if (isTest && item.name == "PrimaryAction")
