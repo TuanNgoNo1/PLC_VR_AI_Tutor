@@ -26,6 +26,7 @@ public class WireBody : MonoBehaviour
     public bool isCorrect = false;
 
     private bool wasCorrect = false;
+    private bool wasFullyConnected = false;
     private LineRenderer lr;
     private Vector3 lastP0;
     private Vector3 lastP3;
@@ -200,7 +201,12 @@ public class WireBody : MonoBehaviour
     public void CheckConnection()
     {
         bool previousCorrect = wasCorrect;
+        bool previousFullyConnected = wasFullyConnected;
         RefreshConnectionState();
+
+        if (isFullyConnected && !previousFullyConnected)
+            MultisensoryFeedback.PlayConnectionResult(this, isCorrect);
+        wasFullyConnected = isFullyConnected;
 
         if (isFullyConnected)
         {

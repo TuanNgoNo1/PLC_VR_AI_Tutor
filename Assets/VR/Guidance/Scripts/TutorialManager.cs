@@ -93,10 +93,15 @@ namespace PDTwin.Guidance
             var content = hover ? candidate.content : introduction;
             if (blockers.Count > 0 || content == null)
             {
-                popup.PlaceTooltip(null);
-                popup.gameObject.SetActive(false);
+                if (displayedHover) popup.HideHover();
+                else
+                {
+                    popup.PlaceTooltip(null);
+                    popup.Hide();
+                }
                 displayed = null;
                 displayedTarget = null;
+                displayedHover = false;
                 return;
             }
             if (displayed == content && displayedHover == hover && displayedTarget == (hover ? candidate : null) && popup.gameObject.activeSelf) return;

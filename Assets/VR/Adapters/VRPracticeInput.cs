@@ -69,7 +69,9 @@ public sealed class VRPracticeInput : MonoBehaviour
                 canvas.GetComponent<UnityEngine.UI.GraphicRaycaster>() == null ||
                 canvas.GetComponent<TrackedDeviceGraphicRaycaster>() != null) continue;
             var raycaster = canvas.gameObject.AddComponent<TrackedDeviceGraphicRaycaster>();
-            raycaster.checkFor3DOcclusion = false;
+            // A UI panel must not receive a hover through a physical component
+            // such as the motor or the wiring board.
+            raycaster.checkFor3DOcclusion = true;
             raycasters.Add(raycaster);
         }
     }

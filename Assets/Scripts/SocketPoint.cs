@@ -26,6 +26,7 @@ public class SocketPoint : MonoBehaviour
     private bool xrHovered;
     private float xrRingDiameter;
     private bool xrPressed;
+    private Coroutine connectionFeedback;
     private static Texture2D dashedFocusTexture;
     private static Sprite dashedFocusSprite;
 
@@ -80,6 +81,27 @@ public class SocketPoint : MonoBehaviour
     public void SetXRPressed()
     {
         xrPressed = true;
+        RefreshFocusVisual();
+    }
+
+    public void FlashConnectionFeedback(bool correct)
+    {
+        if (!isActiveAndEnabled) return;
+        if (connectionFeedback != null) StopCoroutine(connectionFeedback);
+        connectionFeedback = StartCoroutine(FlashConnectionFeedbackRoutine(correct));
+    }
+
+    private System.Collections.IEnumerator FlashConnectionFeedbackRoutine(bool correct)
+    {
+        CaptureOriginalState();
+        EnsureGuideFocusRing();
+        RebuildGuideFocusRing(1f);
+        guideFocusRing.SetActive(true);
+        guideFocusRenderer.color = correct
+            ? new Color(0.12f, 0.95f, 0.32f, 1f)
+            : new Color(1f, 0.18f, 0.22f, 1f);
+        yield return new WaitForSeconds(0.5f);
+        connectionFeedback = null;
         RefreshFocusVisual();
     }
 

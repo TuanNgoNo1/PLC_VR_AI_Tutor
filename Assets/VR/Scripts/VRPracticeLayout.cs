@@ -98,6 +98,16 @@ public sealed class VRPracticeLayout : MonoBehaviour
   Quaternion rotation=facing*Quaternion.Euler(-pitch,yaw,0);
   float scale=width/bounds.size.x;
   Vector3 center=(modal ? eye.transform.position : anchor)+rotation*Vector3.forward*distance;
+  if(!modal)
+  {
+   // Keep scene panels fixed to the initial standing pose, with a small static
+   // pitch toward that pose so the viewer can read them without head tracking.
+   Vector3 toViewer=anchor-center;
+   float horizontal=Vector3.ProjectOnPlane(toViewer,Vector3.up).magnitude;
+   float tilt=Mathf.Clamp(Mathf.Atan2(toViewer.y,horizontal)*Mathf.Rad2Deg,-5f,5f);
+   rotation=Quaternion.AngleAxis(-tilt,rotation*Vector3.right)*rotation;
+   center=anchor+rotation*Vector3.forward*distance;
+  }
   root.rotation=rotation;
   float parentScale=root.parent!=null?root.parent.lossyScale.x:1f;
   root.localScale=Vector3.one*(scale/Mathf.Max(Mathf.Abs(parentScale),0.00001f));

@@ -23,6 +23,16 @@ namespace PDTwin.Guidance
         LineRenderer demoWire;
         Material demoMaterial;
         Vector3 demoViewShift;
+        Transform deskBoard;
+        bool deskBoardWasActive;
+
+        Transform FindDeskBoard()
+        {
+            foreach (var root in gameObject.scene.GetRootGameObjects())
+                foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                    if (t.name == "3D_Thay_Tien_1" && t.gameObject.activeInHierarchy) return t;
+            return null;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetGuidanceSession()
@@ -64,13 +74,29 @@ namespace PDTwin.Guidance
             if (content == null) { Debug.LogError("[Guidance] Missing wiring demo content."); Skip(); return; }
             var modelPrefab = Resources.Load<GameObject>("Guidance/WiringDemoModel");
             if (modelPrefab == null) { Debug.LogError("[Guidance] Missing model demo prefab."); Skip(); return; }
+            deskBoard = FindDeskBoard();
             demoRoot = Instantiate(modelPrefab);
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(demoRoot, gameObject.scene);
             CenterIntroduction(0.48f);
-            demoRoot.transform.SetPositionAndRotation(tutorialEye.transform.position + popup.transform.rotation * new Vector3(0, -0.3f, 1.6f), popup.transform.rotation);
-            // Preserve the board's existing placement; approach it with the viewer instead.
-            demoViewShift = Vector3.ProjectOnPlane(popup.transform.forward, Vector3.up).normalized * 0.35f;
-            tutorialRig.position += demoViewShift;
+            var demoModel = demoRoot.transform.Find("3D_Thay_Tien_1");
+            if (deskBoard != null && demoModel != null)
+            {
+                // One board only: the demo model takes the exact pose and real scale of the board on
+                // the desk (same eye distance as Sy_scene); the static board is hidden meanwhile.
+                var t = demoRoot.transform;
+                t.localScale = Vector3.one * (Mathf.Abs(deskBoard.lossyScale.x) / Mathf.Max(0.0001f, Mathf.Abs(demoModel.localScale.x)));
+                t.rotation = deskBoard.rotation * Quaternion.Inverse(demoModel.localRotation);
+                t.position = deskBoard.position - t.rotation * Vector3.Scale(t.localScale, demoModel.localPosition);
+                deskBoardWasActive = deskBoard.gameObject.activeSelf;
+                deskBoard.gameObject.SetActive(false);
+            }
+            else
+            {
+                demoRoot.transform.SetPositionAndRotation(tutorialEye.transform.position + popup.transform.rotation * new Vector3(0, -0.3f, 1.6f), popup.transform.rotation);
+                // No desk board in this scene: approach the floating demo board with the viewer.
+                demoViewShift = Vector3.ProjectOnPlane(popup.transform.forward, Vector3.up).normalized * 0.35f;
+                tutorialRig.position += demoViewShift;
+            }
             demoMaterial = new Material(Resources.Load<Material>("Guidance/GuidanceUnlit"));
             demoMaterial.SetColor("_BaseColor", new Color(1f, 0.72f, 0.15f));
             socketA = CreateDemoSocket("A", -0.16f, out selectA);
@@ -188,6 +214,8 @@ namespace PDTwin.Guidance
         {
             if (tutorialRig != null) tutorialRig.position -= demoViewShift;
             demoViewShift = Vector3.zero;
+            if (deskBoard != null) deskBoard.gameObject.SetActive(deskBoardWasActive);
+            deskBoard = null;
             if (selectA != null) selectA.selectEntered.RemoveListener(SelectDemoA);
             if (selectB != null) selectB.selectEntered.RemoveListener(SelectDemoB);
             if (demoRoot != null) { demoRoot.SetActive(false); ReleaseTutorialObject(demoRoot); }

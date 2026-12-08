@@ -39,7 +39,13 @@ public sealed class VRWiringSocket : XRSimpleInteractable
     protected override void OnSelectEntered(SelectEnterEventArgs args)
     {
         base.OnSelectEntered(args);
+        int connectionSequence = circuit.ConnectionSequence;
         circuit.HandleSocketClicked(socket);
         socket.SetXRPressed();
+        if (args.interactorObject is XRBaseInputInteractor input)
+        {
+            bool connected = circuit.ConnectionSequence != connectionSequence;
+            input.SendHapticImpulse(connected ? 0.7f : 0.28f, connected ? 0.14f : 0.045f);
+        }
     }
 }

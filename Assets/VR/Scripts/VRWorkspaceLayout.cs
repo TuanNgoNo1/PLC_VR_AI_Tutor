@@ -29,8 +29,6 @@ public sealed class VRWorkspaceLayout : MonoBehaviour
     Vector3 layoutViewer;
     bool viewerCaptured;
 
-    // How much farther the side panels sit than the original layout (1 = unchanged).
-    const float PanelDistance = 1.2f;
     // HMI + encoder may extend this fraction of the board width past the board's right edge.
     const float HmiRightSpill = 0.3f;
 
@@ -58,41 +56,61 @@ public sealed class VRWorkspaceLayout : MonoBehaviour
         Box(drawer, 0, 0, 570, 790);
 
         // HMI first: its right edge (encoder card beside it) decides where the right column starts.
-        float hmiRight = float.NegativeInfinity, hmiDepth = 0f;
-        if (hmiCanvas != null && display != null) PlaceHmi(facing, out hmiRight, out hmiDepth);
+        float hmiRight = float.NegativeInfinity;
+        if (hmiCanvas != null && display != null) PlaceHmi(facing, out hmiRight, out _);
 
+        // Keep VR controls at a physical size.  The old perspective expansion
+        // made the guide panel more than two metres tall for this 0.5 m board,
+        // putting its lower edge through the room floor.
         var bounds = ProjectBounds(modelMeshes, facing);
-        // Move only the UI plane farther away. Expand its layout in perspective
-        // so text keeps its apparent size and panels stay outside the board silhouette.
         if (!viewerCaptured) { layoutViewer = eye.transform.position; viewerCaptured = true; }
-        var viewer = Quaternion.Inverse(facing) * layoutViewer;
-        float originalDepth = Mathf.Max(0.4f, bounds.min.z - viewer.z);
-        float uiDepth = Mathf.Max(1.8f, originalDepth + 0.35f);
-        float ratio = uiDepth / originalDepth;
-        bounds = new Bounds(viewer + (bounds.center - viewer) * ratio, bounds.size * ratio);
-        float z = viewer.z + uiDepth;
         float rightEdge = bounds.max.x;
-        if (!float.IsNegativeInfinity(hmiRight) && hmiDepth - viewer.z > 0.01f)
-            rightEdge = Mathf.Max(rightEdge, viewer.x + (hmiRight - viewer.x) * (z - viewer.z) / (hmiDepth - viewer.z));
-        // Panels sit PanelDistance times farther than before at the same world size, so they look
-        // smaller and hug the board more closely: less head turning, text still readable.
-        float width = Mathf.Max(0.2f, bounds.size.x);
-        z = viewer.z + uiDepth * PanelDistance;
-        float spread = PanelDistance; // silhouette edges at the farther plane
-        float centerX = viewer.x + (bounds.center.x - viewer.x) * spread;
-        float minX = viewer.x + (bounds.min.x - viewer.x) * spread;
-        float maxX = viewer.x + (rightEdge - viewer.x) * spread;
-        float maxY = viewer.y + (bounds.max.y - viewer.y) * spread;
-        float panelWidth = width * 0.72f;
+        if (!float.IsNegativeInfinity(hmiRight)) rightEdge = Mathf.Max(rightEdge, hmiRight);
+
+        // Place the fixed VR panels beside the table instead of directly in
+        // front of it.  Their rotations use the initial standing pose only;
+        // they do not track subsequent head movement.
+        var desk = GameObject.Find("Desk");
+        var deskMeshes = desk != null ? desk.GetComponentsInChildren<Renderer>(true) : null;
+        var deskBounds = deskMeshes != null && deskMeshes.Length > 0
+            ? ProjectBounds(deskMeshes, facing) : bounds;
+        float panelWidth = Mathf.Clamp(bounds.size.x * 0.85f, 0.40f, 0.48f);
         float scale = panelWidth / 570f;
-        float top = maxY + width * 0.025f;
-        Place(left, new Vector3(minX - width * 0.08f - panelWidth / 2, top, z), facing, scale);
-        Place(right, new Vector3(maxX + width * 0.08f + panelWidth / 2, top, z), facing, scale);
-        Place(tutor, new Vector3(maxX + width * 0.08f + panelWidth / 2,
-            top - right.sizeDelta.y * scale - Mathf.Max(0.18f, width * 0.10f), z), facing, scale);
-        float headerScale = width * 2.55f / 1500f;
-        Place(heading, new Vector3(centerX, maxY + 180 * headerScale + width * 0.08f, z), facing, headerScale);
+        float floorY = FinishedFloorY();
+        float sideGap = 0.12f;
+        float panelHeight = left.sizeDelta.y * scale;
+        float top = Mathf.Max(bounds.max.y + 0.18f, floorY + panelHeight + 0.12f);
+        float leftEdge = deskBounds.min.x;
+        float rightBase = Mathf.Max(deskBounds.max.x, rightEdge);
+        float panelZ = bounds.center.z + 0.08f;
+        Vector3 leftTop = facing * new Vector3(leftEdge - sideGap - panelWidth / 2, top, panelZ);
+        Vector3 rightTop = facing * new Vector3(rightBase + sideGap + panelWidth / 2, top, panelZ);
+        Quaternion leftRotation = FaceStandingViewer(leftTop);
+        Quaternion rightRotation = FaceStandingViewer(rightTop);
+        PlaceWorld(left, leftTop, leftRotation, scale);
+        PlaceWorld(right, rightTop, rightRotation, scale);
+
+        float tutorHeight = tutor.sizeDelta.y * scale;
+        float tutorTop = top - right.sizeDelta.y * scale - 0.05f;
+        tutorTop = Mathf.Max(tutorTop, floorY + tutorHeight + 0.10f);
+        Vector3 tutorPosition = facing * new Vector3(rightBase + sideGap + panelWidth / 2, tutorTop, panelZ);
+        PlaceWorld(tutor, tutorPosition, rightRotation, scale);
+
+        float headerWidth = Mathf.Clamp(bounds.size.x * 2.2f, 0.90f, 1.25f);
+        float headerScale = headerWidth / 1500f;
+        Vector3 headerPosition = facing * new Vector3((leftEdge + rightBase) * 0.5f,
+            top + 180 * headerScale + 0.10f, panelZ);
+        PlaceWorld(heading, headerPosition, FaceStandingViewer(headerPosition), headerScale);
         return true;
+    }
+
+    static float FinishedFloorY()
+    {
+        var room = GameObject.Find("Room");
+        if (room == null) return 0f;
+        var floor = room.GetComponentsInChildren<Renderer>(true)
+            .FirstOrDefault(renderer => renderer.name == "bottom");
+        return floor != null ? floor.bounds.max.y : 0f;
     }
 
     bool Bind(Camera eye)
@@ -125,7 +143,9 @@ public sealed class VRWorkspaceLayout : MonoBehaviour
         canvas.renderMode = RenderMode.WorldSpace;
         canvas.worldCamera = eye;
         canvas.sortingOrder = 5250;
-        root.GetComponent<UnityEngine.XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster>().checkFor3DOcclusion = false;
+        // Keep the side panels interactive only while they are directly visible.
+        // This prevents a ray that rests on the motor from reaching WireGuide.
+        root.GetComponent<UnityEngine.XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster>().checkFor3DOcclusion = true;
         left = Panel("VRWiringPanel", 570, 900);
         right = Panel("VRTestPanel", 570, 440);
         tutor = Panel("VRAITutorPlaceholder", 570, 520);
@@ -222,6 +242,9 @@ public sealed class VRWorkspaceLayout : MonoBehaviour
         }
     }
 
+    // Distance (m) the HMI sits in front of the 3D HMI screen: flush with it, just clear of the bezel.
+    const float HmiForward = 0.015f;
+
     void PlaceHmi(Quaternion facing, out float rightEdge, out float depth)
     {
         rightEdge = float.NegativeInfinity; depth = 0f;
@@ -254,9 +277,11 @@ public sealed class VRWorkspaceLayout : MonoBehaviour
         float freeHeight = Mathf.Max(physical.size.y, board.max.y - physical.min.y);
         float scale = Mathf.Min(freeWidth / content.size.x, freeHeight * 1.05f / content.size.y);
         var center = new Vector3(physical.min.x + content.size.x * scale * 0.5f,
-            physical.min.y + content.size.y * scale * 0.5f, physical.min.z - 0.012f);
+            physical.min.y + content.size.y * scale * 0.5f, physical.min.z - HmiForward);
         hmiCanvas.renderMode = RenderMode.WorldSpace;
         var t = hmiCanvas.transform;
+        // Square to the initial standing view direction (fixed, no head tracking). The position
+        // above is computed in that same frame, so any extra tilt would shift the panel sideways.
         t.rotation = facing;
         t.localScale = Vector3.one * scale / Mathf.Max(0.000001f, t.parent == null ? 1f : Mathf.Abs(t.parent.lossyScale.x));
         t.position = facing * (center - content.center * scale);
@@ -331,8 +356,18 @@ public sealed class VRWorkspaceLayout : MonoBehaviour
         if (!activeStates.ContainsKey(item.gameObject)) activeStates[item.gameObject] = item.gameObject.activeSelf;
         item.gameObject.SetActive(false);
     }
-    static void Place(RectTransform rect, Vector3 topCenter, Quaternion rotation, float scale)
-    { rect.rotation = rotation; rect.localScale = Vector3.one * scale; rect.position = rotation * topCenter; }
+    Quaternion FaceStandingViewer(Vector3 panelPosition)
+    {
+        // A uGUI canvas is readable when its +Z points AWAY from the viewer (the viewer looks
+        // along +Z). Pointing +Z at the viewer shows the back face: mirrored text.
+        Vector3 fromViewer = panelPosition - layoutViewer;
+        Vector3 direction = Vector3.ProjectOnPlane(fromViewer, Vector3.up);
+        if (direction.sqrMagnitude < 0.0001f) return Quaternion.identity;
+        float vertical = Mathf.Sign(fromViewer.y) * Mathf.Tan(5f * Mathf.Deg2Rad);
+        return Quaternion.LookRotation(direction.normalized + Vector3.up * vertical, Vector3.up);
+    }
+    static void PlaceWorld(RectTransform rect, Vector3 topCenter, Quaternion rotation, float scale)
+    { rect.rotation = rotation; rect.localScale = Vector3.one * scale; rect.position = topCenter; }
     void OnDestroy()
     {
         if (points != null) points.VrWorkspaceEnabled = false;

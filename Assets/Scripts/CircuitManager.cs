@@ -1294,6 +1294,8 @@ public class CircuitManager : MonoBehaviour
         currentStepIndex >= 0 && currentStepIndex < stepRoots.Count &&
         visibleStepIndex == currentStepIndex && focusedStepSockets.Contains(socket);
 
+    public int ConnectionSequence { get; private set; }
+
     public void HandleSocketClicked(SocketPoint socket)
     {
         if (!connectBySocketClick || !initialized || socket == null || popupVisible || systemUnlocked ||
@@ -1315,6 +1317,7 @@ public class CircuitManager : MonoBehaviour
 
             selectedSocket = socket;
             selectedSocket.SetClickSelection(true);
+            MultisensoryFeedback.PlayWireEndSelected();
             ShowClickInstruction(
                 $"\u0110\u00E3 ch\u1ECDn <b>{socket.socketID}</b>. H\u00E3y ch\u1ECDn \u0111\u1EA7u c\u1EAFm c\u00F2n l\u1EA1i.");
             return;
@@ -1333,11 +1336,14 @@ public class CircuitManager : MonoBehaviour
             !wire.isCorrect && PairMatchesWire(wire, firstSocket.socketID, socket.socketID));
         if (matchingWire == null)
         {
+            MultisensoryFeedback.PlayConnectionResult(firstSocket, socket, false);
             ShowWrongSocketPairPopup(firstSocket, socket, wires);
             return;
         }
 
         ConnectWireToSockets(matchingWire, firstSocket, socket);
+        ConnectionSequence++;
+        MultisensoryFeedback.PlayConnectionResult(matchingWire, true);
         RefreshClickToConnectPresentation();
         UpdatePracticalWorkspaceLayout();
         ShowClickInstruction(

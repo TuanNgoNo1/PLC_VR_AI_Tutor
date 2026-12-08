@@ -121,6 +121,26 @@ public sealed class XRM1Session : MonoBehaviour
   origin.MoveCameraToWorldLocation(position);
   return position;
  }
+ static float RoomFloorY()
+ {
+  var room=GameObject.Find("Room");
+  if(room==null)return 0f;
+  foreach(var renderer in room.GetComponentsInChildren<Renderer>(true))
+   if(renderer.name=="bottom")return renderer.bounds.max.y;
+  return 0f;
+ }
+ static bool TryGetWiringBoardPose(out Bounds bounds,out Vector3 viewingForward)
+ {
+  var model=GameObject.Find("3D_Thay_Tien_1");
+  if(model==null){bounds=default;viewingForward=Vector3.forward;return false;}
+  var renderers=model.GetComponentsInChildren<Renderer>(true);
+  if(renderers.Length==0){bounds=default;viewingForward=Vector3.forward;return false;}
+  bounds=renderers[0].bounds;
+  foreach(var renderer in renderers)bounds.Encapsulate(renderer.bounds);
+  viewingForward=Vector3.ProjectOnPlane(model.transform.forward,Vector3.up).normalized;
+  if(viewingForward.sqrMagnitude<0.5f)viewingForward=Vector3.forward;
+  return true;
+ }
  IEnumerator InitializeSession()
  {
   yield return null; yield return null;
@@ -193,40 +213,32 @@ public sealed class XRM1Session : MonoBehaviour
    // eyes at the existing viewing point. Floor tracking and camera offset stay intact.
    yield return null;
    Vector3 viewingPoint;
-   if(onboarding)
+   if(TryGetWiringBoardPose(out Bounds bounds,out Vector3 boardForward))
    {
-    viewingPoint=CalibrateOnboarding(origin, desktop.transform.forward);
+    // Both lesson scenes derive the standing pose from the same board root.
+    // The eye is level with the board and the yaw/distance stay synchronized.
+    origin.MatchOriginUpCameraForward(Vector3.up,boardForward);
+    float halfDepth=Mathf.Abs(boardForward.x)*bounds.extents.x+Mathf.Abs(boardForward.z)*bounds.extents.z;
+    viewingPoint=bounds.center-boardForward*(halfDepth+config.syBoardFrontDistance);
+    viewingPoint.y=bounds.center.y;
+   }
+   else if(onboarding)
+   {
+    viewingPoint=CalibrateOnboarding(origin,desktop.transform.forward);
    }
    else
    {
-    // A new scene must face the board even if the user turned during onboarding.
-    origin.MatchOriginUpCameraForward(Vector3.up, desktop.transform.forward);
-    viewingPoint=desktop.transform.position - desktop.transform.forward * config.viewingDistanceBack;
-   }
-   var model=gameObject.scene.name=="Sy_scene" ? GameObject.Find("3D_Thay_Tien_1") : null;
-   if(model!=null)
-   {
-    var renderers=model.GetComponentsInChildren<Renderer>();
-    if(renderers.Length>0)
-    {
-     Bounds bounds=renderers[0].bounds;
-     foreach(var renderer in renderers) bounds.Encapsulate(renderer.bounds);
-     viewingPoint.x=bounds.center.x;
-     viewingPoint.y=bounds.center.y;
-     // Stand closer so socket labels and the step-4 HMI are readable (board is ~0.5 m wide).
-     Vector3 ahead=Vector3.ProjectOnPlane(desktop.transform.forward,Vector3.up).normalized;
-     if(ahead.sqrMagnitude>0.5f)
-     {
-      float halfDepth=Mathf.Abs(ahead.x)*bounds.extents.x+Mathf.Abs(ahead.z)*bounds.extents.z;
-      Vector3 closer=bounds.center-ahead*(halfDepth+config.syBoardFrontDistance);
-      viewingPoint.x=closer.x;viewingPoint.z=closer.z;
-     }
-    }
+    origin.MatchOriginUpCameraForward(Vector3.up,desktop.transform.forward);
+    viewingPoint=desktop.transform.position-desktop.transform.forward*config.viewingDistanceBack;
    }
    origin.MoveCameraToWorldLocation(viewingPoint);
    var spatial=FindFirstObjectByType<PracticalWorldSpace>();
    if(spatial!=null) spatial.VrLayoutActive=true;
-   rig.AddComponent<VRPracticeLayout>().Initialize(origin.Camera,viewingPoint,rig.transform.rotation);
+   // Face where the eye actually looks after calibration. The rig root yaw also contains the
+   // tracked head yaw, so using it could place panels behind the user (seen mirrored).
+   Vector3 look=Vector3.ProjectOnPlane(origin.Camera.transform.forward,Vector3.up);
+   if(look.sqrMagnitude<0.0001f)look=rig.transform.forward;
+   rig.AddComponent<VRPracticeLayout>().Initialize(origin.Camera,viewingPoint,Quaternion.LookRotation(look.normalized,Vector3.up));
    Debug.Log("[XR M1] Standing position calibrated from tracked head pose; root="+rig.transform.position);
   }
   else { Debug.LogWarning("[XR M1] No tracked head pose within 15 seconds; restoring desktop.");yield break; }

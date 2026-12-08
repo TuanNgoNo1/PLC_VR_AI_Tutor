@@ -29,6 +29,8 @@ namespace PDTwin.Guidance
             if (scene.name != "Sy_scene" && scene.name != "StartScene") return;
             if (scene.name == "StartScene")
             {
+                foreach (var existing in FindObjectsByType<GuidanceRuntime>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                    if (existing.gameObject.scene == scene) return;
                 bool vr = VRLaunchMode.Requested;
                 if (!vr && FindFirstObjectByType<StartScreenController>() == null)
                 {
@@ -47,6 +49,7 @@ namespace PDTwin.Guidance
         }
         IEnumerator Start()
         {
+            if (gameObject.scene.name == "StartScene") HideStartSceneWorkspace();
             VRPracticeLayout layout;
             do
             {
@@ -80,21 +83,14 @@ namespace PDTwin.Guidance
             instance.transform.localScale = Vector3.one * 0.0012f;
             if (gameObject.scene.name == "StartScene")
             {
-                foreach (var renderer in FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-                {
-                    if (renderer.gameObject.scene != gameObject.scene || renderer.transform.IsChildOf(layout.transform) || renderer.transform.IsChildOf(instance.transform)) continue;
-                    hiddenRenderers[renderer] = renderer.enabled;
-                    renderer.enabled = false;
-                }
-                foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-                {
-                    if (canvas.gameObject.scene != gameObject.scene || canvas.transform.IsChildOf(instance.transform)) continue;
-                    hiddenCanvases[canvas] = canvas.enabled;
-                    canvas.enabled = false;
-                }
                 manager.PracticeStarted += LoadPractice;
                 manager.GuidanceSkipped += LoadPractice;
-                if (TutorialManager.HasSeenOnboarding) manager.ShowPracticeReturn(eye);
+                manager.WiringDemoRequested += RevealWorkspace;
+                if (TutorialManager.HasSeenOnboarding)
+                {
+                    RevealWorkspace();
+                    manager.ShowPracticeReturn(eye);
+                }
                 else manager.BeginControllerTutorial(layout.transform, eye);
                 yield break;
             }
@@ -129,6 +125,44 @@ namespace PDTwin.Guidance
                 manager.SetBlocked(blocker, item.gameObject.activeInHierarchy);
             }
         }
+
+        void HideStartSceneWorkspace()
+        {
+            var layout = FindFirstObjectByType<VRPracticeLayout>();
+            foreach (var renderer in FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (renderer.gameObject.scene != gameObject.scene ||
+                    (layout != null && renderer.transform.IsChildOf(layout.transform)) ||
+                    IsOnboardingEnvironmentRenderer(renderer)) continue;
+                hiddenRenderers[renderer] = renderer.enabled;
+                renderer.enabled = false;
+            }
+            foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (canvas.gameObject.scene != gameObject.scene) continue;
+                hiddenCanvases[canvas] = canvas.enabled;
+                canvas.enabled = false;
+            }
+        }
+
+        static bool IsOnboardingEnvironmentRenderer(Renderer renderer)
+        {
+            Transform root = renderer.transform.root;
+            return root != null && root.name == "Room";
+        }
+
+        static bool IsWorkspaceRenderer(Renderer renderer)
+        {
+            Transform root = renderer.transform.root;
+            return root != null && (root.name == "Desk" || root.name == "3D_Thay_Tien_1");
+        }
+
+        void RevealWorkspace()
+        {
+            foreach (var entry in hiddenRenderers)
+                if (entry.Key != null && IsWorkspaceRenderer(entry.Key)) entry.Key.enabled = entry.Value;
+        }
+
         void LoadPractice()
         {
             if (loadingPractice) return;
@@ -149,6 +183,7 @@ namespace PDTwin.Guidance
             {
                 manager.PracticeStarted -= LoadPractice;
                 manager.GuidanceSkipped -= LoadPractice;
+                manager.WiringDemoRequested -= RevealWorkspace;
             }
             foreach (var entry in hiddenRenderers) if (entry.Key != null) entry.Key.enabled = entry.Value;
             foreach (var entry in hiddenCanvases) if (entry.Key != null) entry.Key.enabled = entry.Value;

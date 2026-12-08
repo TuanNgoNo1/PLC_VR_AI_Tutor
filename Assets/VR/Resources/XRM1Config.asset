@@ -14,3 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::XRM1Config
   rigPrefab: {fileID: 8326260909502381762, guid: 73cbd0b26815ef54788e3ca0a98f64f6, type: 3}
   viewingDistanceBack: 0.3
+  syEyeHeight: 1.6
+  syBoardFrontDistance: 0.65
