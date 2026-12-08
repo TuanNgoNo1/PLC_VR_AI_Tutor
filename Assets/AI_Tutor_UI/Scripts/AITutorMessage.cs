@@ -40,44 +40,7 @@ namespace PDTwin.AITutor
             if (!assistant) return;
 
             AITutorAnswerFormatter.Render(message, body);
-            sourceRow.SetActive(!string.IsNullOrWhiteSpace(source));
-            if (!sourceRow.activeSelf) return;
-
-            var fill = sourceRow.AddComponent<Image>();
-            fill.sprite = bubble.sprite;
-            fill.type = bubble.sprite != null ? Image.Type.Sliced : Image.Type.Simple;
-            fill.pixelsPerUnitMultiplier = 3.2f;
-            fill.color = AITutorPanelView.LightGray;
-            var sourceLayout = sourceRow.GetComponent<VerticalLayoutGroup>();
-            sourceLayout.padding = new RectOffset(9, 9, 7, 7);
-            sourceLayout.childForceExpandWidth = true;
-            sourceRow.transform.Find("SourceDivider").gameObject.SetActive(false);
-            var button = sourceRow.AddComponent<Button>();
-            button.targetGraphic = fill;
-            var colors = button.colors;
-            colors.highlightedColor = AITutorPanelView.LightRed;
-            colors.pressedColor = AITutorPanelView.LightRed;
-            button.colors = colors;
-
-            var heading = CreateText("Source toggle", sourceRow.transform, "▤  NGUỒN  ＋", 17);
-            heading.fontStyle = FontStyle.Bold;
-            heading.color = AITutorPanelView.Red;
-            heading.transform.SetAsFirstSibling();
-            int lineBreak = source.IndexOf('\n');
-            var preview = CreateText("Source title", sourceRow.transform,
-                lineBreak >= 0 ? source.Substring(0, lineBreak) : source, 16);
-            preview.transform.SetSiblingIndex(1);
-            sourceText.text = source;
-            sourceText.color = AITutorPanelView.Ink;
-            sourceText.gameObject.SetActive(false);
-            button.onClick.AddListener(() =>
-            {
-                bool expanded = !sourceText.gameObject.activeSelf;
-                sourceText.gameObject.SetActive(expanded);
-                preview.gameObject.SetActive(!expanded);
-                heading.text = expanded ? "▤  NGUỒN  −" : "▤  NGUỒN  ＋";
-                sourceChanged?.Invoke();
-            });
+            sourceRow.SetActive(false);
         }
 
         private Text CreateText(string name, Transform parent, string value, int size)

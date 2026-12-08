@@ -105,8 +105,6 @@ namespace PDTwin.AITutor
         public void ResetConversation()
         {
             CancelCurrentTurn();
-            sessionId = Guid.NewGuid().ToString("N");
-            AITutorConversationStore.Clear();
             if (panel != null)
             {
                 panel.ClearConversation();

@@ -51,11 +51,8 @@ namespace PDTwin.AITutor
                 return;
 
             SavedConversation data = Load();
-            if (!string.IsNullOrWhiteSpace(sessionId) && data.sessionId != sessionId)
-            {
+            if (!string.IsNullOrWhiteSpace(sessionId))
                 data.sessionId = sessionId;
-                data.turns.Clear();
-            }
 
             data.turns.Add(new SavedTurn
             {
@@ -73,11 +70,8 @@ namespace PDTwin.AITutor
                 return;
 
             SavedConversation data = Load();
-            if (!string.IsNullOrWhiteSpace(sessionId) && data.sessionId != sessionId)
-            {
+            if (!string.IsNullOrWhiteSpace(sessionId))
                 data.sessionId = sessionId;
-                data.turns.Clear();
-            }
 
             if (data.turns.Count > 0)
             {
@@ -99,12 +93,6 @@ namespace PDTwin.AITutor
             });
             Trim(data.turns);
             Save(data);
-        }
-
-        public static void Clear()
-        {
-            PlayerPrefs.DeleteKey(StorageKey);
-            PlayerPrefs.Save();
         }
 
         private static void Save(SavedConversation data)
