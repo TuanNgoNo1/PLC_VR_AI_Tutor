@@ -1,87 +1,97 @@
-# HTTPS và vận hành Lab
+# HTTPS và vận hành phòng thực hành (Lab)
 
-## Trước và sau
+Tài liệu tổng hợp quá trình đưa Bài 2 từ địa chỉ IP dạng HTTP sang một link HTTPS cố định, có đủ năm panel và micro, kèm cách vận hành và câu trả lời khi hội đồng hỏi. Không ghi IP, mật khẩu, tài khoản. Nơi cần nhắc IP công khai của máy lab, tài liệu viết `<IP-lab>:8080`.
 
-Trước đây, Lab được mở qua HTTP. Trình duyệt có thể chặn micro trên trang HTTP và chặn nội dung HTTP khi Tutor chạy trên HTTPS.
-Mục tiêu là dùng một địa chỉ HTTPS cho Tutor, AI, GX Works2, Unity, camera và telemetry.
-Sơ đồ dự kiến: Trình duyệt → Tailscale Funnel → Caddy → Tutor / Guacamole / Unity / Camera / Gateway → PLC.
-Tại ngày 08/12/2026, Funnel chưa được xác minh; Unity trên địa chỉ nội bộ trả lỗi 500 nên chưa xác nhận được trang HTTPS cuối.
+## 1. Trước và sau
 
-## Các bước và kết quả kiểm tra
+| | Trước | Sau |
+|---|---|---|
+| Địa chỉ | `http://<IP-lab>:8080/tutor/` (IP của hệ thống phòng lab) | `https://plc-ai-tutor.<tailnet>.ts.net/tutor/` (link riêng của nhóm) |
+| Giao thức | HTTP | HTTPS, chứng chỉ hợp lệ |
+| Micro | Không dùng được, phải bật cờ Chrome trên máy trình diễn | Dùng được trên mọi máy |
+| Panel Lab | Chỉ chạy khi vào bằng IP | Chạy cả qua IP và qua link HTTPS |
+| Cập nhật code | Đăng nhập server để `git pull` | Tự cập nhật 5 phút/lần sau khi merge PR |
 
-| Bước | Làm gì | Vì sao | Cách kiểm tra | Kết quả hiện tại |
+Đường đi của một yêu cầu:
+
+```
+Trình duyệt → Tailscale Funnel (HTTPS) → Caddy :80 → /tutor, /tutor-api → Tutor (FastAPI)
+                                                     → /gxworks2 → Guacamole → GX Works2 → COM3 → PLC
+                                                     → /unity → Unity WebGL Bài 2
+                                                     → /cam1 → worker camera USB
+                                                     → /rs485, /gateway_status → gateway (COM3, COM5)
+                                                     → còn lại → ứng dụng P-DTwin có sẵn của phòng lab
+```
+
+> Nói đơn giản: Tailscale là "cửa HTTPS" mở ra Internet cho máy lab. Caddy là "lễ tân" chia từng yêu cầu tới đúng dịch vụ. Mọi thứ nằm chung một địa chỉ nên trình duyệt cho phép nhúng và dùng micro.
+
+## 2. Vì sao có địa chỉ IP `<IP-lab>:8080`
+
+- **Kỹ thuật:** đó là IP công khai của máy server phòng lab, cổng 8080 do Caddy nghe (gắn vào card mạng nội bộ của máy). Máy này đã có sẵn ứng dụng P-DTwin của phòng lab (đăng nhập sinh viên, lớp học, lịch thực hành) cùng các dịch vụ thiết bị: Guacamole, gateway RS485, camera, Unity WebGL. Nhóm không tạo ra IP này, chỉ gắn thêm đường dẫn `/tutor` vào Caddy để dùng chung origin.
+- **Vì sao không thể bỏ hẳn máy lab:** PLC, cổng COM3/COM5 và camera USB cắm vật lý vào máy này. Không dịch vụ đám mây nào điều khiển PLC thật thay được.
+- **Vì sao IP không đủ:** IP chỉ chạy HTTP. Trình duyệt chỉ cho dùng micro trên HTTPS (secure context), và trang HTTPS (bản Render) không được nhúng nội dung HTTP (mixed content). Ngoài ra IP là của hệ thống phòng lab, không phải của nhóm.
+- **Hiện tại:** sinh viên của phòng lab vẫn vào bằng IP như cũ, không bị ảnh hưởng. Nhóm trình bày bằng link HTTPS riêng.
+
+> Nói đơn giản: IP là "địa chỉ nhà" của máy phòng lab, nơi có thiết bị thật. Nhóm không đổi được nhà, nên làm thêm một "cửa HTTPS" mang tên riêng của nhóm dẫn vào đúng căn nhà đó.
+
+## 3. Các bước đã làm
+
+| # | Làm gì | Vì sao | Kiểm tra | Kết quả |
 |---|---|---|---|---|
-| Unity Bài 2 | Thêm hàm phân giải URL theo origin của trang trong project chuẩn | Cho phép WebGL dùng cùng HTTP hoặc HTTPS origin | Mở Unity 6000.3.11f1, Refresh Assets và xem Console | Chưa mở Editor để xác nhận biên dịch. Chưa build WebGL |
-| Route qua Caddy | Gửi GET qua cổng 8080 với Host giống trình duyệt | Xác định từng dịch vụ thật sự trả lời | `curl.exe` với từng route | Bảng kết quả bên dưới; Unity được Caddy chuyển tiếp tới P-DTwin và nhận lỗi 500 |
-| Tự cập nhật Tutor | Đọc log, task và nhánh GitHub | Xác minh updater có được lên lịch và theo kịp `web-v31` | `Get-ScheduledTask`; đọc `ops\tutor-update.log` | Log dừng ở `913520d` lúc 04:50. `web-v31` tiến tới `1479668` lúc 14:56 cùng ngày; không có task auto update |
-| Tailscale Funnel | Kiểm tra trạng thái | Cấp HTTPS cho một origin | `tailscale funnel status` | Chưa xác minh được do thiếu quyền truy cập Tailscale cục bộ |
-| HTTPS bên ngoài | Mở từng route từ mạng ngoài | Xác nhận chứng chỉ, proxy, đăng nhập và websocket | Mở URL Funnel trên mạng ngoài | Chưa thực hiện vì chưa xác minh Funnel |
+| 1 | Unity Bài 2: thêm `LabUrl.cs`, sửa `PLCController_v2.cs`, `MjpegStreamer.cs`, `MjpegStreamer3D.cs` (PR #1 repo Unity) | Địa chỉ `http://<IP-lab>:8080` bị ghi cứng và biên dịch vào file `.wasm`; trên HTTPS trình duyệt chặn | Unity Editor 0 lỗi | Unity tự lấy địa chỉ theo trang đang mở (`Application.absoluteURL`) |
+| 2 | Build lại WebGL, thay thư mục `demo-Bai2` (giữ `demo-Bai2_backup`) | `.wasm` không sửa trực tiếp được | Mở panel Unity qua link HTTPS | Unity tải được trên HTTPS |
+| 3 | Cài Tailscale, đặt tên máy `plc-ai-tutor`, bật MagicDNS, HTTPS Certificates | Link HTTPS miễn phí, cố định, không cần tên miền hay mở cổng router | `tailscale funnel status` | Có link `*.ts.net` |
+| 4 | `tailscale funnel --bg 80` | Funnel chỉ chuyển tới `127.0.0.1`; ở `127.0.0.1:8080` là ứng dụng P-DTwin, còn Caddy nghe `:80` trên mọi địa chỉ | `curl http://127.0.0.1/tutor/` = 200 | Link HTTPS ra đúng trang PLC AI Tutor |
+| 5 | Pull `web-v31`, chạy `ops/Register-TutorTasks.ps1` (PowerShell admin) | Task tự cập nhật cũ không tồn tại nên server đứng ở bản cũ | `Get-ScheduledTask *Tutor*`, `/tutor-api/health` | `Tutor Runtime` Running, `Auto Update` Ready, health `ok`, `mode: real` |
 
-Kết quả GET nội bộ qua listener Caddy cổng 8080, dùng Host trùng địa chỉ trình duyệt:
+Caddyfile **không bị sửa**.
 
-| Đường dẫn | Mã | Dịch vụ trả lời |
-|---|---:|---|
-| `/tutor/` | 200 | Tutor web qua Uvicorn |
-| `/tutor-api/health` | 200 | Tutor API qua Uvicorn, chế độ `real` |
-| `/tutor-api/v1/lab-access` | 200 | Tutor API, quyền Lab đang bật |
-| `/gxworks2/` | 200 | Giao diện Guacamole |
-| `/unity/demo-Bai2/` | 500 | P-DTwin qua route dự phòng của Caddy; thiếu tài nguyên tĩnh `demo-Bai2` |
-| `/cam1/` | 200 | Trang camera tĩnh do Caddy phục vụ; chưa xác nhận luồng hình trực tiếp |
-| `/cam1/snapshot.jpg` | 200 | Ảnh JPEG do Caddy phục vụ, endpoint camera Unity đã kiểm tra |
-| `/rs485/telemetry` | 503 | Backend gateway RS485 chưa phục vụ telemetry |
-
-Caddyfile đang dùng khai báo listener `:80` và listener cổng `8080` bind vào địa chỉ mạng của máy. Cổng 8080 là cổng được kiểm tra và là cổng dự kiến cho Funnel.
-
-Task Scheduler hiện chỉ có task runtime cũ `P-DTwin Lab Tutor` ở trạng thái Ready, lần chạy gần nhất 07/12/2026 02:16, kết quả `4294967295` và không có lần chạy tiếp theo. Không tìm thấy task `P-DTwin Tutor Auto Update`. Log updater ghi `no-update` tại `913520d` lúc 07/12/2026 04:50. Commit `1479668` được gộp vào `web-v31` lúc 14:56 cùng ngày, sau dòng log cuối. Vì task auto update không tồn tại, updater không được gọi định kỳ để fetch commit mới. Chưa sửa task.
-
-## Khó khăn và cách xử lý
+## 4. Khó khăn và cách xử lý
 
 | Hiện tượng | Nguyên nhân | Xử lý | Nói đơn giản |
 |---|---|---|---|
-| Micro không hoạt động trên trang HTTP | Trình duyệt chỉ cấp microphone cho secure context | Dùng HTTPS và cấp quyền micro trong trình duyệt | Micro cần trang được trình duyệt tin cậy |
-| Trang HTTPS chặn Unity hoặc camera HTTP | Mixed content | Đưa các route qua cùng origin HTTPS | Trình duyệt không cho trang bảo mật gọi dịch vụ không bảo mật |
-| Unity chưa có telemetry và camera trên HTTPS | Bản WebGL cũ chứa địa chỉ HTTP trong mã đã build | Build lại WebGL sau khi duyệt thay đổi URL trong Unity | Sửa mã nguồn chưa đổi được bản `.wasm` đang phục vụ |
-| Caddy có thể trả lỗi khi nhận tên host mới | Site có thể được cấu hình theo IP hoặc host cụ thể | Kiểm tra Caddyfile và chạy validate trước khi lên lịch reload | Caddy cần nhận đúng tên miền Funnel |
-| Camera có thể giật khi mở Internet | Funnel chia sẻ băng thông kết nối của máy chủ | Theo dõi độ trễ và tải trước khi đổi FPS hoặc độ phân giải | Hình ảnh cần nhiều dữ liệu hơn trang chữ |
-| Thay build khi đang có sinh viên | Unity hoặc phiên Guacamole có thể bị gián đoạn | Sao lưu bản hiện tại và thay thư mục khi hết ca | Cập nhật giữa buổi có thể làm mất phiên |
-| Route `/unity/demo-Bai2/` trả JSON 500 | Phản hồi ghi `No static resource demo-Bai2` | Kiểm tra route Caddy và thư mục build đang phục vụ | Máy chủ không tìm thấy trang build Unity |
-| Route `/rs485/telemetry` trả 503 | Backend gateway RS485 chưa phục vụ endpoint | Kiểm tra dịch vụ gateway theo lịch vận hành | Caddy đã chuyển tiếp nhưng chưa có phản hồi telemetry thành công |
-| Không xem được trạng thái Funnel | Tailscale từ chối truy cập local API ở phiên hiện tại | Chạy kiểm tra trong phiên quản trị máy chủ | Cần quyền quản trị trên máy chạy Tailscale |
+| Bản Render (HTTPS) không hiện ba panel Lab | Mixed content: trang HTTPS không được nhúng nội dung HTTP | Đưa cả hệ thống lên một link HTTPS qua Funnel | Trình duyệt không cho trộn "an toàn" với "không an toàn" |
+| Micro không dùng được qua IP | `getUserMedia` chỉ có trong secure context (HTTPS) | Dùng link HTTPS | Trình duyệt chỉ cho bật micro trên trang có khóa |
+| Unity không có dữ liệu khi chạy HTTPS | Địa chỉ HTTP ghi cứng trong code, đã biên dịch vào `.wasm` | Sửa code dùng địa chỉ tương đối theo trang, build lại một lần | Địa chỉ bị "in chết" vào bản build, phải in lại |
+| Link HTTPS mở `/tutor/` vẫn ra trang đăng nhập P-DTwin | Funnel trỏ `127.0.0.1:8080`, mà cổng này là của ứng dụng P-DTwin; Caddy chỉ nghe 8080 ở địa chỉ mạng nội bộ | Trỏ Funnel sang cổng 80 (Caddy nghe mọi địa chỉ) | Gõ nhầm cửa sang phòng bên cạnh, đổi sang đúng cửa |
+| Thêm `127.0.0.1` vào `bind` làm Caddy dừng | Cổng `127.0.0.1:8080` đã bị ứng dụng P-DTwin giữ, Caddy không giành được | Khôi phục Caddyfile sao lưu, khởi động lại Caddy, đổi sang cách trỏ cổng 80 | Hai người cùng ngồi một ghế; phải tìm ghế khác chứ không giành |
+| Server không cập nhật code mới | Không có task tự cập nhật (chỉ còn task cũ lỗi) | Chạy `Register-TutorTasks.ps1` bằng quyền admin | Quên hẹn giờ nên không ai đi lấy hàng mới |
+| `Register-TutorTasks.ps1` báo Access is denied | PowerShell không chạy quyền Administrator | Mở lại bằng Run as administrator | Thiếu chìa khóa quản trị |
+| Panel Unity "Chưa có dữ liệu mới", thanh trạng thái báo MẤT DỮ LIỆU, PLC OFFLINE | Gateway chạy bình thường nhưng chưa nhận khung RS485 nào từ PLC (`Waiting for first HAA55 telemetry frame`) | Kiểm tra PLC RUN, đúng chương trình MAIN, COM5 còn nhận (mục 6) | Đường truyền thông suốt, nhưng PLC chưa "nói" gì |
+| Làm khi đang có sinh viên | Khởi động lại Caddy ngắt phiên Guacamole | Chỉ khởi động lại khi hết ca, luôn sao lưu trước và kiểm tra IP trước link mới | Sửa nhà khi không có khách |
 
-## Câu hỏi có thể gặp khi bảo vệ
+## 5. Câu hỏi hội đồng có thể hỏi
 
-| Câu hỏi | Trả lời |
-|---|---|
-| Vì sao cần HTTPS? | HTTPS tạo secure context cho micro và cho phép trình duyệt tải các dịch vụ cùng origin mà không bị chặn vì mixed content. |
-| Funnel làm gì? | Funnel công khai một dịch vụ cục bộ qua HTTPS và chuyển yêu cầu tới máy chủ Lab. |
-| Vì sao giữ Caddy? | Caddy tiếp tục định tuyến các đường dẫn Tutor, Guacamole, Unity, camera và gateway phía sau một điểm vào. |
-| Vì sao phải build lại Unity? | Mã WebGL hiện có thể chứa URL cũ, nên cần build mới sau khi đổi cách tạo URL. |
-| Thay đổi Unity đã được kiểm tra chưa? | Chưa mở Editor để xác nhận biên dịch. Chưa build WebGL hoặc kiểm tra telemetry, camera trên HTTPS. |
-| Funnel đã hoạt động chưa? | Chưa xác minh được trạng thái Funnel, nên chưa có URL HTTPS để kiểm tra từ mạng ngoài. |
-| Các route hoạt động thế nào? | Tutor API và Guacamole trả 200, trang camera tĩnh trả 200, gateway RS485 trả 503. Unity đi qua route dự phòng của Caddy tới P-DTwin và trả 500 vì thiếu tài nguyên build. |
-| Có thể cập nhật khi sinh viên đang học không? | Không nên thay thư mục Unity đang phục vụ trong ca. Cần sao lưu và chờ hết ca để hạn chế gián đoạn. |
-| Làm sao hạn chế mở Lab ngoài giờ? | Để `LAB_OPEN` tắt ngoài buổi thực hành và giữ đăng nhập Guacamole theo cấu hình hiện tại. |
+1. **Vì sao không dùng IP của server?** IP là của hệ thống phòng lab, chỉ có HTTP nên không dùng được micro và bị chặn khi nhúng vào trang HTTPS. Nhóm dùng link HTTPS riêng, vẫn trỏ về đúng máy có thiết bị.
+2. **Vì sao không đặt tất cả lên Render?** PLC, COM3/COM5 và camera cắm vật lý vào máy lab. Render chỉ chạy được phần web và AI.
+3. **Vì sao phải build lại Unity?** Địa chỉ HTTP bị biên dịch vào file `.wasm`. Sau khi sửa, Unity lấy địa chỉ theo trang đang mở nên không cần build lại khi đổi địa chỉ.
+4. **Tailscale Funnel là gì, vì sao chọn?** Dịch vụ tạo đường hầm HTTPS từ Internet vào máy, tự cấp chứng chỉ, tên cố định, miễn phí, không cần mở cổng router. Ngrok miễn phí đổi link mỗi lần chạy; Cloudflare Tunnel cần tên miền riêng.
+5. **Nếu Tailscale ngừng thì sao?** Sinh viên vẫn dùng được qua IP như cũ. Có thể chuyển sang Cloudflare Tunnel với tên miền riêng mà không phải build lại Unity.
+6. **Link công khai có an toàn không?** Guacamole có đăng nhập riêng, phòng Lab có công tắc `LAB_OPEN`, ứng dụng P-DTwin vốn đã công khai qua IP. Ngoài buổi thực hành có thể tắt Funnel bằng `tailscale funnel reset`.
+7. **Tự cập nhật có làm hỏng hệ thống không?** Task chỉ khởi động lại Tutor khi `pytest` đạt; không đạt thì giữ bản cũ.
+8. **Có ảnh hưởng sinh viên đang dùng không?** Caddyfile giữ nguyên, sinh viên vẫn vào bằng IP; chỉ thêm một lối vào HTTPS.
+9. **Vì sao Unity báo mất dữ liệu?** Đó là trạng thái thiết bị: PLC chưa gửi dữ liệu RS485. Phần mềm báo đúng thay vì hiện số giả.
+10. **Hạn chế còn lại?** Băng thông Funnel có giới hạn; chưa có tên miền riêng; chưa xác thực theo từng sinh viên.
 
-## Lệnh tra nhanh
+## 6. Lệnh tra nhanh (PowerShell admin)
 
 ```powershell
-# Xem trạng thái Funnel
-tailscale funnel status
+# Trạng thái HTTPS
+tailscale funnel status          # phải là https://plc-ai-tutor.<tailnet>.ts.net -> 127.0.0.1:80
+tailscale funnel --bg 80         # bật lại
+tailscale funnel reset           # tắt
 
-# Mở cổng HTTP của Caddy qua Funnel chạy nền
-tailscale funnel --bg 8080
+# Trạng thái hệ thống
+curl.exe -s http://127.0.0.1/tutor-api/health
+curl.exe -s -w "`n%{http_code}`n" http://127.0.0.1/rs485/telemetry   # 200 = có dữ liệu PLC
+curl.exe -s http://127.0.0.1/gateway_status/mode.json
+Get-ScheduledTask -TaskName "*Tutor*" | Select TaskName, State
+Get-Service pdtwin-caddy
 
-# Xóa cấu hình Funnel trên máy này
-tailscale funnel reset
+# Khôi phục Unity
+#   xóa thư mục demo-Bai2 mới, đổi demo-Bai2_backup về demo-Bai2
 
-# Khôi phục bản build Unity đã sao lưu
-Copy-Item -Path '<thư mục sao lưu>\*' -Destination '<thư mục đang phục vụ>' -Recurse -Force
-
-# Xem log tự cập nhật Tutor
-Get-Content .\ops\tutor-update.log -Tail 30
-
-# Xem trạng thái các Scheduled Task Tutor
-Get-ScheduledTask -TaskName 'P-DTwin Tutor Runtime','P-DTwin Tutor Auto Update'
+# Không thêm 127.0.0.1 vào bind của khối :8080 (trùng cổng với ứng dụng P-DTwin, Caddy sẽ dừng)
 ```
 
-Chưa có URL HTTPS để chia sẻ. Trước khi công bố, cần xác minh Funnel và Caddy trên máy chủ, khắc phục route Unity 500, build lại WebGL, thay thư mục sau giờ thực hành và kiểm tra lại toàn bộ route từ mạng ngoài.
+Trước buổi bảo vệ: `funnel status` có link, `health` = `ok`, `telemetry` = 200 (PLC đang RUN).
