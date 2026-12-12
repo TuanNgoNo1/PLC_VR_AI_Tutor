@@ -34,3 +34,30 @@
 {"lesson_id": "bai1", "question": "Nên kiểm tra từ đâu khi hai test không đạt?", "expected": "B1-TEST-01"}
 {"lesson_id": "bai1", "question": "Thiết bị này dùng để làm gì?", "expected": "SH-PLC-01", "object_id": "PC3"}
 {"lesson_id": "bai1", "question": "Liệt kê 15 cặp dây cần nối", "expected": "B1-WIRE-15"}
+{"lesson_id": "bai1", "question": "Encoder phản hồi gì và kênh A B có tác dụng gì?", "expected": "SH-ENC-01", "group": "bai1-follow-up"}
+{"lesson_id": "bai1", "question": "Thế còn chiều quay thì sao?", "previous": ["Encoder phản hồi gì và kênh A B có tác dụng gì?"], "expected": "SH-ENC-01", "group": "bai1-follow-up"}
+{"lesson_id": "bai1", "question": "Trong Bài 1, Test 1 và Test 2 đánh giá khác nhau thế nào?", "expected": "B1-TEST-03", "group": "bai1-follow-up"}
+{"lesson_id": "bai1", "question": "Còn Test 2 kiểm tra gì?", "previous": ["Trong Bài 1, Test 1 và Test 2 đánh giá khác nhau thế nào?"], "expected": "B1-TEST-03", "group": "bai1-follow-up"}
+{"lesson_id": "bai2", "question": "Nút SET tốc độ trên HMI Bài 1 ghi vào ô nhớ nào?", "expected": "B2-HMI-001"}
+{"lesson_id": "bai2", "question": "Bấm START ở Bài 1 thì PLC bật bit gì?", "expected": "B2-HMI-001"}
+{"lesson_id": "bai2", "question": "Lệnh MUL D146 K5000 D150 nghĩa là gì?", "expected": "B2-INS-001"}
+{"lesson_id": "bai2", "question": "DDIV là lệnh gì, vì sao chia cho K60?", "expected": "B2-INS-002"}
+{"lesson_id": "bai2", "question": "DMOV D128 D100 làm gì?", "expected": "B2-INS-003"}
+{"lesson_id": "bai2", "question": "DPLSY D100 D110 Y000 có ba toán hạng gì?", "expected": "B2-INS-004"}
+{"lesson_id": "bai2", "question": "SET khác OUT thế nào?", "expected": "B2-INS-005"}
+{"lesson_id": "bai2", "question": "Vòng quét PLC là gì, sao D100 cập nhật chậm?", "expected": "B2-LAD-006"}
+{"lesson_id": "bai2", "question": "Mở MAIN trong cây Navigation ở đâu, build bằng phím nào?", "expected": "B2-GX-003"}
+{"lesson_id": "bai2", "question": "Connection Test báo lỗi thì kiểm tra gì?", "expected": "B2-GX-004"}
+{"lesson_id": "bai2", "question": "COM3 và COM5 khác nhau thế nào?", "expected": "B2-GX-004"}
+{"lesson_id": "bai2", "question": "Write to PLC cần tick gì rồi bấm gì?", "expected": "B2-GX-005"}
+{"lesson_id": "bai2", "question": "Modify Value đặt D146 bằng 10 thế nào, nút Set bị mờ?", "expected": "B2-GX-006"}
+{"lesson_id": "bai2", "question": "Thứ tự thao tác Test 1 trên GX Works2 và nút bắt đầu chấm Unity?", "expected": "B2-TEST-003"}
+{"lesson_id": "bai2", "question": "Pha B của Test 2 cần bật lại M5 không?", "expected": "B2-TEST-003"}
+{"lesson_id": "bai2", "question": "Em bị kẹt ở bước này, không thấy gì cả", "expected": "B2-GX-004", "practice_state": {"module_title": "GX Works2 từng bước", "gx_step": "9/12: Connection Test", "gx_where": "Transfer Setup Connection1 → cột nút bên phải"}}
+{"lesson_id": "bai2", "question": "nó có mấy toán hạng?", "expected": "B2-INS-004", "previous": ["Lệnh DPLSY trong MAIN là gì?"]}
+{"lesson_id": "bai2", "question": "bấm ở đâu để mở?", "expected": "B2-GX-006", "previous": ["Modify Value dùng để làm gì?"]}
+{"lesson_id": "bai2", "question": "sao lại chia 60?", "expected": "B2-INS-002", "previous": ["Vì sao 10 RPM ra 833 Hz?"]}
+{"lesson_id": "bai2", "question": "nếu báo lỗi thì sao?", "expected": "B2-GX-004", "previous": ["Connection Test làm thế nào?"]}
+{"lesson_id": "bai2", "question": "còn Test 2?", "expected": "B2-TEST-003", "previous": ["Test 1 thao tác thế nào trên GX Works2?"]}
+{"lesson_id": "bai2", "question": "còn DDIV thì sao?", "expected": "B2-INS-002", "previous": ["Lệnh MUL dùng để làm gì?"]}
+{"lesson_id": "bai2", "question": "vậy RST thì sao?", "expected": "B2-INS-005", "previous": ["SET Y001 làm gì?"]}

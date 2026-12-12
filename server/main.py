@@ -1,5 +1,6 @@
 import json
 import logging
+import mimetypes
 import os
 import wave
 from collections import defaultdict, deque
@@ -17,6 +18,10 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
 from .gemini import Gemini
+
+# Windows lấy MIME từ registry, có máy trả .js là text/plain khiến trình duyệt chặn module script (trang trắng).
+for _ext, _type in ((".js", "text/javascript"), (".mjs", "text/javascript"), (".css", "text/css"), (".svg", "image/svg+xml")):
+    mimetypes.add_type(_type, _ext)
 from .bai1_rules import before_retrieval, wiring_table
 from .real_tutor import answer_chat
 from .retrieval import build_indexes
@@ -162,7 +167,8 @@ async def chat(
         label = ""
         if request.lesson_id == "bai1" and request.context and request.context.object_id:
             label = SCENE_OBJECT_LABELS.get(request.context.object_id, "")
-        chunks = indexes[request.lesson_id].search(request, label)
+        previous = [question for question, _ in app.state.history.get(session, [])]
+        chunks = indexes[request.lesson_id].search(request, label, previous)
         if request.lesson_id == "bai1" and (table := wiring_table(request, chunks)) is not None:
             return table
         try:
@@ -268,14 +274,17 @@ async def tutor_health() -> HealthResponse:
 
 @tutor_api.get("/v1/lab-access")
 async def lab_access() -> JSONResponse:
-    # Enable only after the host provides a server-verified, per-session entitlement.
-    return JSONResponse({"authorized": False}, headers={"Cache-Control": "no-store"})
+    # Scheduled UI switch only; external resource permissions still apply.
+    return JSONResponse(
+        {"authorized": os.getenv("LAB_OPEN") == "1"},
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @tutor_api.post("/v1/chat", max_body_size=16_384)
 async def tutor_chat(request: Request, payload: ChatRequest) -> ChatResponse:
-    if payload.lesson_id != "bai2":
-        raise HTTPException(403, "Web Tutor chỉ phục vụ Bài 2.")
+    if payload.lesson_id not in ("bai1", "bai2"):
+        raise HTTPException(403, "Bài học này không được Tutor hỗ trợ.")
     check_tutor_request(request)
     return await chat(payload)
 

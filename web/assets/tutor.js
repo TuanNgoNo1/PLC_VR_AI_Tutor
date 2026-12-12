@@ -1,271 +1,321 @@
-import {lessons} from "./lessons.js";
-import {load, save, setupLayout} from "./layout.js";
-import {recordMono} from "./voice.js";
-import {startLab} from "./lab.js";
+import {mountCourse} from "./course.js?v=11";
+import {setupLayout} from "./layout.js?v=11";
+import {recordMono, MAX_SECONDS} from "./voice.js?v=11";
+import {startLab, latestTelemetry} from "./lab.js?v=11";
+
+// ?staff=1 hiện trạng thái Lab và chế độ AI cho người quản trị; sinh viên không cần thấy.
+if (new URLSearchParams(location.search).has("staff")) document.body.classList.add("staff");
+
+// Chọn giao diện: lưu trong trình duyệt, mặc định PTIT.
+const THEME_KEY = "bai2-theme";
+const THEMES = ["ptit", "paper", "glass"];
+function applyTheme(name) {
+  const theme = THEMES.includes(name) ? name : "ptit";
+  document.documentElement.dataset.theme = theme;
+  for (const b of document.querySelectorAll("[data-theme-choice]")) b.setAttribute("aria-checked", String(b.dataset.themeChoice === theme));
+  try { localStorage.setItem(THEME_KEY, theme); } catch {}
+}
+let savedTheme = "ptit";
+try { savedTheme = localStorage.getItem(THEME_KEY) || "ptit"; } catch {}
+applyTheme(savedTheme);
+{
+  const toggle = document.getElementById("open-theme"), menu = document.getElementById("theme-menu");
+  const close = () => { menu.hidden = true; toggle.setAttribute("aria-expanded", "false"); };
+  toggle.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; toggle.setAttribute("aria-expanded", String(!menu.hidden)); });
+  menu.addEventListener("click", (e) => { const b = e.target.closest("[data-theme-choice]"); if (b) { applyTheme(b.dataset.themeChoice); close(); } });
+  document.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target)) close(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+}
 
 const get = (id) => document.getElementById(id);
-const progressKey = "pdtwin-bai2-v3-progress";
-const saved = load(progressKey, {}) || {};
-const completed = new Set(Array.isArray(saved.completed) ? saved.completed : []);
-const taskIds = new Set(lessons.flatMap((item) => item.tasks ?? []).map((task) => task.id));
-const sessionId = crypto.randomUUID();
-let lesson = lessons.find((item) => item.id === saved.lesson) ?? lessons[0];
-let selected = "";
-let busy = false;
-let stopCapture = null;
-let captureContext;
+// crypto.randomUUID chỉ có trên HTTPS/localhost; trang Lab chạy HTTP nên cần phương án dự phòng.
+const sessionId = globalThis.crypto?.randomUUID?.() ??
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+let ready = false;
 
-function element(tag, text, className) {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  if (className) node.className = className;
-  return node;
+function node(tag, text, className) {
+  const el = document.createElement(tag);
+  if (text) el.textContent = text;
+  if (className) el.className = className;
+  return el;
 }
 
-function persist() {
-  save(progressKey, {lesson: lesson.id, completed: [...completed]});
-  const count = [...taskIds].filter((id) => completed.has(id)).length;
-  get("progress").textContent = count + " / " + taskIds.size + " nhiệm vụ";
+const svgSpace = "http://www.w3.org/2000/svg";
+function icon(name, className = "icon") {
+  const drawing = document.createElementNS(svgSpace, "svg");
+  drawing.setAttribute("class", className);
+  drawing.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS(svgSpace, "use");
+  use.setAttribute("href", "#i-" + name);
+  drawing.append(use);
+  return drawing;
 }
 
-function context() {
-  return {
-    module_id: lesson.id,
-    step_id: lesson.id + "_review",
-    selected_text: (selected || lesson.rungs.join("\n")).slice(0, 1500)
-  };
+// Ngữ cảnh gửi AI: module, bước, lệnh đang chọn, bài tập, câu trả lời sai, mức gợi ý, tiến độ, telemetry hợp lệ.
+function withTelemetry(ctx) {
+  const telemetry = document.body.classList.contains("lab-mode") ? latestTelemetry() : null;
+  if (telemetry) ctx.practice_state = Object.assign({}, ctx.practice_state, {telemetry});
+  return ctx;
+}
+function context() { return withTelemetry(course.context()); }
+
+function updateContextBadge() {
+  const c = course.current();
+  get("chat-context").textContent = "Đang học: " + c.title;
 }
 
-function renderIllustration() {
-  const host = get("illustration");
-  host.replaceChildren();
-  if (lesson.demo === "circuit") {
-    const chain = element("div", null, "row");
-    for (const part of ["PLC", "Driver", "Motor", "Encoder"]) chain.append(element("span", part));
-    host.append(chain, element("p", "Lệnh đi từ PLC tới motor. Encoder trả về thông tin chuyển động."));
-  }
-  if (["circuit", "direction", "run"].includes(lesson.demo)) {
-    const toggle = element("button", null);
-    const output = element("p", null);
-    let on = false;
-    toggle.type = "button";
-    function render() {
-      toggle.setAttribute("aria-pressed", String(on));
-      if (lesson.demo === "direction") {
-        toggle.textContent = "Đổi trạng thái Y001";
-        output.textContent = on ? "Y001 ON · Thuận · M9 ON · M10 OFF" : "Y001 OFF · Ngược · M9 OFF · M10 ON";
-      } else if (lesson.demo === "run") {
-        toggle.textContent = "Đổi cờ hoàn tất";
-        output.textContent = on ? "M8029 ON · Điều kiện chạy bị ngắt" : "M8029 OFF · Rung còn xét M1 hoặc M11";
-      } else {
-        toggle.textContent = "Đổi trạng thái tiếp điểm";
-        output.textContent = on ? "M0 ON · OUT M20 bật" : "M0 OFF · OUT M20 tắt";
-      }
+const course = mountCourse(get("course"), {
+  onAsk(text, ctx) {
+    if (busy || stopCapture) { state("AI đang trả lời câu trước. Chờ một chút rồi bấm lại."); return; }
+    if (document.body.classList.contains("mode-practice") === false) {
+      document.querySelector("#ai-panel").scrollIntoView({block: "nearest"});
     }
-    toggle.addEventListener("click", () => { on = !on; render(); });
-    host.append(toggle, output);
-    render();
-  }
-  if (lesson.demo === "speed" || lesson.demo === "angle") {
-    const speed = lesson.demo === "speed";
-    const label = element("label", speed ? "Tốc độ minh họa" : "Góc quay minh họa", "label");
-    const input = element("input");
-    const output = element("output");
-    const dial = element("span", null, "angle-dial");
-    dial.setAttribute("aria-hidden", "true");
-    input.id = "demo-value";
-    input.type = "range";
-    input.min = speed ? "1" : "0";
-    input.max = speed ? "20" : "360";
-    input.value = speed ? "5" : "180";
-    label.htmlFor = input.id;
-    function update() {
-      const value = Number(input.value);
-      const result = Math.floor(value * 5000 / (speed ? 60 : 360));
-      output.textContent = value + (speed ? " RPM → " : "° → ") + result.toLocaleString("vi-VN") + (speed ? " Hz" : " xung");
-      if (!speed) dial.style.setProperty("--angle", value + "deg");
+    message(true, text);
+    void runJob({text, context: withTelemetry(ctx)});
+  },
+  onChange(info) {
+    if (info && Number.isInteger(info.completed)) {
+      get("overall-progress").textContent = `Tiến độ · ${info.completed}/${info.total} bài`;
+      get("progress").textContent = `${info.completed}/${info.total} bài hoàn thành`;
     }
-    input.addEventListener("input", update);
-    host.append(label, input, output);
-    if (!speed) host.prepend(dial);
-    update();
+    if (ready) { updateContextBadge(); renderSuggestions(); }
   }
-}
-
-function taskForm(task) {
-  const form = element("form", null, "task");
-  const id = "answer-" + task.id;
-  const label = element("label", task.label, "label");
-  label.htmlFor = id;
-  const input = element("input");
-  input.id = id;
-  input.required = true;
-  input.maxLength = 32;
-  input.autocomplete = "off";
-  const check = element("button", "Kiểm tra");
-  const line = element("div", null, "row");
-  const outcome = element("output", completed.has(task.id) ? "Đã hoàn thành" : "");
-  outcome.setAttribute("aria-live", "polite");
-  line.append(input, check);
-  form.append(label, line, outcome);
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const value = input.value.trim().toUpperCase().replace(/\s+/g, " ");
-    if (value !== task.answer) { outcome.textContent = task.hint; return; }
-    completed.add(task.id);
-    outcome.textContent = "Đúng · " + task.answer;
-    persist();
-  });
-  return form;
-}
-
-function renderLesson() {
-  const article = get("lesson-content");
-  article.replaceChildren(element("h3", lesson.title));
-  for (const [heading, body] of [
-    ["Hiểu", lesson.understand], ["Xem mẫu", lesson.example], ["Tự làm", lesson.work], ["Kiểm tra", lesson.check]
-  ]) {
-    const block = element("section", null, "lesson-block");
-    block.append(element("h4", heading), element("p", body));
-    article.append(block);
-  }
-  get("chat-context").textContent = lesson.title;
-  get("program-reference").textContent = lesson.reference;
-  const program = get("program");
-  program.replaceChildren(...lesson.rungs.map((text) => {
-    const button = element("button", null, "rung");
-    button.type = "button";
-    button.setAttribute("aria-pressed", "false");
-    button.append(element("code", text));
-    button.addEventListener("click", () => {
-      selected = selected === text ? "" : text;
-      for (const row of program.children) row.setAttribute("aria-pressed", String(row.textContent === selected));
-    });
-    return button;
-  }));
-  renderIllustration();
-  get("practice").replaceChildren(...(lesson.tasks ?? []).map(taskForm));
-  persist();
-}
-
-const picker = get("lesson-picker");
-picker.replaceChildren(...lessons.map((item) => {
-  const option = element("option", item.title);
-  option.value = item.id;
-  return option;
-}));
-picker.value = lesson.id;
-picker.addEventListener("change", () => {
-  lesson = lessons.find((item) => item.id === picker.value);
-  selected = "";
-  renderLesson();
 });
-renderLesson();
-setupLayout();
-void startLab();
 
 async function request(path, init) {
-  const result = await fetch("/tutor-api" + path, {...init, signal: AbortSignal.timeout(52000)});
-  const payload = await result.json().catch(() => ({}));
-  if (!result.ok) throw new Error(typeof payload.detail === "string" ? payload.detail : "Yêu cầu lỗi HTTP " + result.status + ".");
-  return payload;
+  const response = await fetch("/tutor-api" + path, {...init, signal: AbortSignal.timeout(52000)});
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw Object.assign(new Error(typeof body.detail === "string" ? body.detail : "Không xử lý được yêu cầu."), {
+    status: response.status
+  });
+  return body;
 }
 
 async function health() {
   try {
     const state = await request("/health", {cache: "no-store"});
-    get("ai-status").textContent = state.mode === "real" ? "AI đã kết nối · BM25" : "AI ở chế độ Mock";
-  } catch { get("ai-status").textContent = "AI chưa kết nối"; }
+    get("ai-status").textContent = state.mode === "real" ? "AI · Real" : "AI · Mock";
+  } catch {
+    // Chỉ lỗi kết nối mới cần sinh viên biết; trạng thái bình thường chỉ hiện với ?staff=1.
+    get("ai-status").textContent = "AI tạm chưa kết nối";
+    get("ai-status").classList.remove("staff-only");
+  }
 }
-void health();
+
+const tick = String.fromCharCode(96);
+const inlineMarkdown = new RegExp("(\\*\\*[^*]+\\*\\*|" + tick + "[^" + tick + "]+" + tick + ")");
+function formatInline(host, text) {
+  for (const part of text.split(inlineMarkdown)) {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      host.append(node("strong", part.slice(2, -2)));
+    } else if (part.startsWith(tick) && part.endsWith(tick) && part.length > 2) {
+      host.append(node("code", part.slice(1, -1)));
+    } else host.append(document.createTextNode(part));
+  }
+  return host;
+}
+
+function formatMarkdown(host, text) {
+  let list;
+  let code;
+  for (const line of text.split(/\r?\n/)) {
+    if (line.trimStart().startsWith(tick.repeat(3))) {
+      list = null;
+      if (code) code = null;
+      else {
+        code = node("code");
+        const block = node("pre");
+        block.append(code);
+        host.append(block);
+      }
+      continue;
+    }
+    if (code) {
+      code.append(document.createTextNode(line + "\n"));
+      continue;
+    }
+    const item = line.match(/^\s*(?:(\d+)[.)]|[-*+])\s+(.+)/);
+    if (item) {
+      const tag = item[1] ? "ol" : "ul";
+      if (list?.localName !== tag) {
+        list = node(tag);
+        if (item[1]) list.start = Number(item[1]);
+        host.append(list);
+      }
+      list.append(formatInline(node("li"), item[2]));
+      continue;
+    }
+    list = null;
+    if (line.trim()) host.append(formatInline(node("p"), line));
+  }
+}
 
 function message(user, text, sources = []) {
   get("chat-empty").hidden = true;
   const log = get("chat-log");
-  const item = element("div", null, "message" + (user ? " user" : ""));
-  item.append(element("b", user ? "Bạn" : "AI Tutor"), element("p", text));
+  const item = node("article", null, "message" + (user ? " user" : ""));
+  const avatar = node("span", null, "avatar");
+  avatar.append(icon(user ? "person" : "robot"));
+  const bubble = node("div", null, "bubble");
+  const metadata = node("div", null, "message-meta");
+  const now = new Date();
+  const time = node("time", now.toLocaleTimeString("vi-VN", {hour: "2-digit", minute: "2-digit"}));
+  time.dateTime = now.toISOString();
+  metadata.append(node("strong", user ? "Sinh viên" : "AI Tutor"), time);
+  const content = node("div", null, "message-content");
+  if (user) content.append(node("p", text));
+  else formatMarkdown(content, text);
+  bubble.append(metadata, content);
   if (sources.length) {
-    const list = element("ul");
-    for (const source of sources) list.append(element("li", source.title + " · " + source.reference));
-    item.append(list);
+    const citations = node("div", null, "sources");
+    for (const source of sources) {
+      const details = node("details");
+      details.append(node("summary", source.id || source.title || "Nguồn"), node("p", [source.title, source.reference].filter(Boolean).join(" · ")));
+      citations.append(details);
+    }
+    bubble.append(citations);
   }
+  item.append(avatar, bubble);
   log.append(item);
   log.scrollTop = log.scrollHeight;
 }
 
-function changeBusy(value, status = "") {
-  busy = value;
-  get("chat-status").textContent = status;
-  for (const id of ["send", "record", "explain", "help"]) get(id).disabled = busy;
-}
+const question = get("question");
+const record = get("record");
+let busy = false;
+let pendingRetry = null;
+let stopCapture = null;
+let captureContext;
+let timer;
 
-async function ask(text, lessonContext) {
-  message(true, text);
-  get("chat-status").textContent = "Đang tìm nguồn và trả lời...";
-  const result = await request("/v1/chat", {
-    method: "POST", headers: {"Content-Type": "application/json", "X-Tutor-Request": "1"},
-    body: JSON.stringify({lesson_id: "bai2", session_id: sessionId, question: text, context: lessonContext})
+function renderSuggestions() {
+  const buttons = (course.suggestions() || []).map((text) => {
+    const button = node("button", text, "chip");
+    button.type = "button";
+    button.title = text;
+    button.disabled = Boolean(busy || stopCapture);
+    button.onclick = () => {
+      question.value = text;
+      question.focus();
+    };
+    return button;
   });
-  if (typeof result.answer !== "string") throw new Error("Backend chưa trả câu trả lời hợp lệ.");
-  message(false, result.answer, Array.isArray(result.sources) ? result.sources : []);
-  get("chat-status").textContent = "";
+  get("suggestions").replaceChildren(...buttons);
 }
 
-function showError(error) {
+function state(status = "", waiting = false) {
+  get("chat-feedback").hidden = !status;
+  get("chat-feedback").classList.toggle("is-waiting", waiting);
+  if (get("chat-status").textContent !== status) get("chat-status").textContent = status;
+  get("retry").hidden = busy || Boolean(stopCapture) || !pendingRetry;
+  get("send").disabled = busy || Boolean(stopCapture);
+  record.disabled = busy;
+  record.setAttribute("aria-pressed", String(Boolean(stopCapture)));
+  const label = stopCapture ? "Dừng thu âm và gửi" : "Thu âm câu hỏi";
+  record.setAttribute("aria-label", label);
+  record.title = label;
+  for (const button of get("suggestions").children) button.disabled = get("send").disabled;
+}
+
+function errorMessage(error) {
+  if (error.status === 429) return "Đã gửi quá nhiều yêu cầu. Chờ một lát rồi thử lại.";
+  if (error.status === 503) return "AI Tutor tạm thời không sẵn sàng. Hãy thử lại.";
+  if (error.status === 504 || error.name === "TimeoutError") return "Yêu cầu quá thời gian. Hãy thử lại.";
+  if (error instanceof TypeError) return "Mất kết nối với AI Tutor. Kiểm tra mạng rồi thử lại.";
   if (error.name === "NotAllowedError") return "Hãy cấp quyền dùng mic trong trình duyệt rồi thử lại.";
   if (error.name === "NotFoundError") return "Chưa thấy micro kết nối.";
-  if (error.name === "TimeoutError") return "Yêu cầu quá thời gian. Hãy thử lại.";
   return error.message || "Không gửi được yêu cầu.";
 }
 
-get("chat-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const field = get("question");
-  const text = field.value.trim();
-  if (!text || busy || stopCapture) return;
-  changeBusy(true);
+async function runJob(job) {
+  busy = true;
+  pendingRetry = null;
+  let status = "";
   try {
-    await ask(text, context());
-    if (field.value.trim() === text) field.value = "";
-  } catch (error) { get("chat-status").textContent = showError(error); }
-  finally { changeBusy(false, get("chat-status").textContent); }
-});
-
-for (const [id, property] of [["explain", "focus"], ["help", "hint"]]) {
-  get(id).addEventListener("click", () => {
-    get("question").value = lesson[property];
-    get("question").focus();
-  });
+    if (job.wav) {
+      state("Đang chép lời", true);
+      const data = new FormData();
+      data.append("audio", job.wav, "cau-hoi.wav");
+      const transcript = await request("/v1/transcribe", {
+        method: "POST", body: data, headers: {"X-Tutor-Request": "1"}
+      });
+      const text = typeof transcript.text === "string" ? transcript.text.trim().slice(0, 1000) : "";
+      if (!text) throw new Error("Chưa nhận ra lời nói. Hãy thu lại gần micro.");
+      job = {text, context: job.context};
+      message(true, text);
+    }
+    state("Đang trả lời", true);
+    const result = await request("/v1/chat", {
+      method: "POST", headers: {"Content-Type": "application/json", "X-Tutor-Request": "1"},
+      body: JSON.stringify({lesson_id: "bai2", session_id: sessionId, question: job.text, context: job.context})
+    });
+    if (typeof result.answer !== "string") throw new Error("Backend chưa trả câu trả lời hợp lệ.");
+    message(false, result.answer, Array.isArray(result.sources) ? result.sources : []);
+  } catch (error) {
+    status = errorMessage(error);
+    if ([429, 503, 504].includes(error.status) || error.name === "TimeoutError" || error instanceof TypeError) pendingRetry = job;
+  } finally {
+    busy = false;
+    state(status);
+  }
 }
 
-const record = get("record");
+get("chat-form").onsubmit = (event) => {
+  event.preventDefault();
+  const text = question.value.trim();
+  if (!text || busy || stopCapture) return;
+  question.value = "";
+  message(true, text);
+  void runJob({text, context: context()});
+};
+question.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    if (!busy && !stopCapture) get("chat-form").requestSubmit();
+  }
+});
+get("retry").onclick = () => { if (pendingRetry && !busy && !stopCapture) void runJob(pendingRetry); };
+
 async function toggleRecord() {
   if (busy) return;
-  if (!stopCapture) {
-    changeBusy(true, "Đang mở micro...");
+  busy = true;
+  pendingRetry = null;
+  if (stopCapture) {
+    clearInterval(timer);
+    const stop = stopCapture;
+    stopCapture = null;
+    state("Đang chép lời", true);
     try {
-      captureContext = context();
-      stopCapture = await recordMono(toggleRecord);
-      changeBusy(false, "Đang thu âm, tối đa 30 giây.");
-      record.textContent = "Dừng và gửi";
-      record.setAttribute("aria-pressed", "true");
-      for (const id of ["send", "explain", "help"]) get(id).disabled = true;
-    } catch (error) { changeBusy(false, showError(error)); }
+      await runJob({wav: await stop(), context: captureContext});
+    } catch (error) {
+      busy = false;
+      state(errorMessage(error));
+    }
     return;
   }
-  const stop = stopCapture;
-  stopCapture = null;
-  record.textContent = "Thu âm";
-  record.setAttribute("aria-pressed", "false");
-  changeBusy(true, "Đang nhận diện giọng nói...");
+  state("Đang mở micro", true);
   try {
-    const data = new FormData();
-    data.append("audio", await stop(), "cau-hoi.wav");
-    const result = await request("/v1/transcribe", {method: "POST", body: data, headers: {"X-Tutor-Request": "1"}});
-    const text = typeof result.text === "string" ? result.text.trim().slice(0, 1000) : "";
-    if (!text) throw new Error("Chưa nhận ra lời nói. Hãy thu lại gần micro.");
-    await ask(text, captureContext);
-  } catch (error) { get("chat-status").textContent = showError(error); }
-  finally { changeBusy(false, get("chat-status").textContent); }
+    captureContext = context();
+    stopCapture = await recordMono(toggleRecord);
+    busy = false;
+    const startedAt = performance.now();
+    function clock() {
+      const remaining = Math.max(0, MAX_SECONDS - Math.floor((performance.now() - startedAt) / 1000));
+      state("Đang nghe · 00:" + String(remaining).padStart(2, "0"));
+    }
+    clock();
+    timer = setInterval(clock, 250);
+  } catch (error) {
+    busy = false;
+    state(errorMessage(error));
+  }
 }
 record.addEventListener("click", toggleRecord);
+
+ready = true;
+setupLayout();
+updateContextBadge();
+renderSuggestions();
+state();
+void health();
+void startLab();
