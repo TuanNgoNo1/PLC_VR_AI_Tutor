@@ -61,3 +61,8 @@
 {"lesson_id": "bai2", "question": "còn Test 2?", "expected": "B2-TEST-003", "previous": ["Test 1 thao tác thế nào trên GX Works2?"]}
 {"lesson_id": "bai2", "question": "còn DDIV thì sao?", "expected": "B2-INS-002", "previous": ["Lệnh MUL dùng để làm gì?"]}
 {"lesson_id": "bai2", "question": "vậy RST thì sao?", "expected": "B2-INS-005", "previous": ["SET Y001 làm gì?"]}
+{"lesson_id": "bai2", "question": "Khối tính tốc độ nằm ở step nào trong MAIN, trang nào của bản in?", "expected": "B2-MAP-001", "group": "map"}
+{"lesson_id": "bai2", "question": "Cột A/S và B/D bên phải lệnh trong bản in nghĩa là gì?", "expected": "B2-MAP-001", "group": "map"}
+{"lesson_id": "bai2", "question": "Làm sao tìm nhanh rung có D146 trong GX Works2?", "expected": "B2-MAP-001", "group": "map"}
+{"lesson_id": "bai2", "question": "Y003 và M14 dùng để làm gì?", "expected": "B2-AUX-001", "group": "map"}
+{"lesson_id": "bai2", "question": "D124 và D230 trong khối encoder là gì?", "expected": "B2-AUX-001", "group": "map"}
