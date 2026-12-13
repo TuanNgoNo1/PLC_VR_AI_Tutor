@@ -1,7 +1,11 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Text;
+using PDTwin.Point;
+using PDTwin.RuntimeUI;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -10,7 +14,7 @@ namespace PDTwin.AITutor
     public sealed class AITutorVoiceClient : MonoBehaviour
     {
         [SerializeField] private AITutorPanelView panel;
-        [SerializeField] private string baseUrl = "http://127.0.0.1:8000";
+        [SerializeField] private string baseUrl = "https://plc-ai-tutor.tailaad0eb.ts.net";
         [SerializeField] private int requestTimeoutSeconds = 45;
 
         private const int WavRate = 16000;
@@ -26,6 +30,8 @@ namespace PDTwin.AITutor
         private UnityWebRequest activeRequest;
         private ChatContext context = new ChatContext();
         private ChatContext recordingContext;
+        private CircuitManager circuitManager;
+        private PLCController_v2 plcController;
         public Func<AITutorPracticeState> ReadPracticeState { get; set; }
 
         public event Action<string[]> HighlightRequested;
@@ -58,6 +64,8 @@ namespace PDTwin.AITutor
         private void Awake()
         {
             if (panel == null) panel = GetComponentInChildren<AITutorPanelView>(true);
+            BindSceneContext();
+            ReadPracticeState ??= CapturePracticeState;
             sessionId = Guid.NewGuid().ToString("N");
         }
 
@@ -95,7 +103,7 @@ namespace PDTwin.AITutor
                 return;
 
             string trimmed = question.Trim();
-            var capturedContext = new ChatContext { step_id = context.step_id, object_id = context.object_id };
+            var capturedContext = CaptureContext();
             panel.AddUserMessage(trimmed);
             AITutorConversationStore.RecordQuestion(sessionId, trimmed);
             panel.SetState(AITutorState.Searching);
@@ -105,8 +113,6 @@ namespace PDTwin.AITutor
         public void ResetConversation()
         {
             CancelCurrentTurn();
-            sessionId = Guid.NewGuid().ToString("N");
-            AITutorConversationStore.Clear();
             if (panel != null)
             {
                 panel.ClearConversation();
@@ -141,18 +147,7 @@ namespace PDTwin.AITutor
 
         private void StartRecording()
         {
-            recordingContext = context;
-#if UNITY_ANDROID && !UNITY_EDITOR
-            // Android (Quest): Application.HasUserAuthorization is unreliable; without the runtime
-            // RECORD_AUDIO grant the mic records silence and the backend hears nothing.
-            if (!UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Microphone))
-            {
-                UnityEngine.Android.Permission.RequestUserPermission(UnityEngine.Android.Permission.Microphone);
-                panel.Microphone.CancelPress();
-                panel.ShowError("Hãy cho phép microphone trên kính, rồi giữ nút để nói lại.");
-                return;
-            }
-#endif
+            recordingContext = CaptureContext();
             if (!Application.HasUserAuthorization(UserAuthorization.Microphone))
             {
                 operation = StartCoroutine(RequestPermission());
@@ -218,16 +213,6 @@ namespace PDTwin.AITutor
                 panel.ShowError("Không đọc được đoạn thu âm. Hãy thử lại.");
                 return;
             }
-            float peak = 0f;
-            foreach (float sample in pcm) peak = Mathf.Max(peak, Mathf.Abs(sample));
-            if (peak < .003f)
-            {
-                panel.ShowError("Mic không thu được tiếng. Kiểm tra quyền microphone của ứng dụng rồi thử lại.");
-                return;
-            }
-            // Headset mics record quietly; normalise so speech recognition gets a usable level.
-            float gain = Mathf.Min(.9f / peak, 12f);
-            if (gain > 1f) for (int i = 0; i < pcm.Length; i++) pcm[i] *= gain;
             panel.SetState(AITutorState.Transcribing);
             operation = StartCoroutine(Ask(EncodeWav(pcm, channels, rate), recordingContext));
         }
@@ -267,8 +252,9 @@ namespace PDTwin.AITutor
             var form = new WWWForm();
             form.AddBinaryData("audio", wav, "question.wav", "audio/wav");
             string question;
-            using (var request = UnityWebRequest.Post(url + "/api/v1/transcribe", form))
+            using (var request = UnityWebRequest.Post(url + "/tutor-api/v1/transcribe", form))
             {
+                request.SetRequestHeader("X-Tutor-Request", "1");
                 activeRequest = request;
                 request.timeout = requestTimeoutSeconds;
                 yield return request.SendWebRequest();
@@ -299,11 +285,12 @@ namespace PDTwin.AITutor
             };
             var body = new ChatBody { session_id = sessionId, question = question, context = requestContext };
             string payload = JsonUtility.ToJson(body);
-            using (var request = new UnityWebRequest(url + "/api/v1/chat", UnityWebRequest.kHttpVerbPOST))
+            using (var request = new UnityWebRequest(url + "/tutor-api/v1/chat", UnityWebRequest.kHttpVerbPOST))
             {
                 request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(payload));
                 request.downloadHandler = new DownloadHandlerBuffer();
                 request.SetRequestHeader("Content-Type", "application/json");
+                request.SetRequestHeader("X-Tutor-Request", "1");
                 request.timeout = requestTimeoutSeconds;
                 activeRequest = request;
                 yield return request.SendWebRequest();
@@ -336,6 +323,144 @@ namespace PDTwin.AITutor
                     if (action.type == "highlight" && action.target_ids != null) HighlightRequested?.Invoke(action.target_ids);
             }
             operation = null;
+        }
+
+        private ChatContext CaptureContext()
+        {
+            BindSceneContext();
+            int visibleStep = circuitManager != null ? circuitManager.VisibleStepNumber : 1;
+            string stepId = string.IsNullOrWhiteSpace(context.step_id)
+                ? $"step_{visibleStep}"
+                : context.step_id;
+            string objectId = context.object_id;
+            if (string.IsNullOrWhiteSpace(objectId))
+                objectId = visibleStep == 4 ? "Display" : "Board";
+
+            return new ChatContext { step_id = stepId, object_id = objectId };
+        }
+
+        private void BindSceneContext()
+        {
+            if (circuitManager == null)
+                circuitManager = CircuitManager.Instance != null
+                    ? CircuitManager.Instance
+                    : FindFirstObjectByType<CircuitManager>(FindObjectsInactive.Include);
+            if (plcController == null)
+                plcController = PLCController_v2.Instance != null
+                    ? PLCController_v2.Instance
+                    : FindFirstObjectByType<PLCController_v2>(FindObjectsInactive.Include);
+        }
+
+        private AITutorPracticeState CapturePracticeState()
+        {
+            BindSceneContext();
+            if (circuitManager == null)
+                return null;
+
+            var wires = new List<AITutorPracticeState.WireState>();
+            foreach (var wire in circuitManager.ReadConnectedWires())
+            {
+                wires.Add(new AITutorPracticeState.WireState
+                {
+                    step = wire.Step,
+                    first = wire.First,
+                    second = wire.Second,
+                    correct = wire.Correct
+                });
+            }
+
+            var state = new AITutorPracticeState
+            {
+                sampled_at = DateTimeOffset.UtcNow.ToString("o", CultureInfo.InvariantCulture),
+                visible_step = circuitManager.VisibleStepNumber,
+                practice_step = circuitManager.PracticeStepNumber,
+                correct_wires = Mathf.Clamp(circuitManager.completedWires, 0, 100),
+                connected_wires = wires.Count,
+                total_wires = Mathf.Clamp(circuitManager.totalWires, 0, 100),
+                selected_socket = circuitManager.SelectedSocketId,
+                wiring_popup = circuitManager.IsPopupVisible,
+                wires = wires.ToArray(),
+                gateway_mode = FindFirstObjectByType<GatewayModeStatusClient>()?.Mode
+            };
+
+            CaptureScoreState(state);
+
+            if (plcController != null)
+                state.plc = CapturePlcState(plcController);
+
+            return state;
+        }
+
+        private static void CaptureScoreState(AITutorPracticeState state)
+        {
+            Bai1PointController scorer = FindFirstObjectByType<Bai1PointController>();
+            if (scorer == null || !scorer.CanReadScore)
+                return;
+
+            var score = scorer.ReadScore();
+            var tests = new AITutorPracticeState.TestState[2];
+            for (int index = 0; index < tests.Length; index++)
+            {
+                var test = scorer.ReadTest(index);
+                tests[index] = new AITutorPracticeState.TestState
+                {
+                    state = test.State,
+                    attempts_remaining = test.Attempts,
+                    score = test.Score,
+                    result = test.Result
+                };
+            }
+
+            state.score = new AITutorPracticeState.ScoreState
+            {
+                available = true,
+                total = score.Total,
+                wiring = score.Wiring,
+                submitted = score.Submitted,
+                current_test = score.CurrentTest,
+                notice = score.Notice,
+                tests = tests
+            };
+        }
+
+        private static AITutorPracticeState.PlcState CapturePlcState(PLCController_v2 controller)
+        {
+            var settings = controller.ReadHmiSettings();
+            var telemetry = controller.LatestTelemetry;
+            bool freshTelemetry = IsTelemetryFresh(telemetry);
+            return new AITutorPracticeState.PlcState
+            {
+                available = true,
+                gateway_online = controller.IsPiOnline,
+                set_rpm = settings.Speed,
+                target_rotations = settings.Rotations,
+                target_angle = settings.Angle,
+                mode = settings.Mode,
+                set_direction = settings.Direction,
+                motor = new AITutorPracticeState.MotorState
+                {
+                    available = freshTelemetry && controller.IsPiOnline,
+                    running = telemetry != null && telemetry.running,
+                    rpm = telemetry != null ? telemetry.speedRpm : 0f,
+                    encoder_count = telemetry != null ? telemetry.encoderCount : 0,
+                    angle = telemetry != null ? telemetry.angle : 0f,
+                    rotations = telemetry != null ? telemetry.rotations : 0f,
+                    pulse_frequency = telemetry != null ? telemetry.pulseFrequency : 0f,
+                    direction = telemetry != null ? telemetry.direction : null
+                }
+            };
+        }
+
+        private static bool IsTelemetryFresh(PLCController_v2.MotorTelemetry telemetry)
+        {
+            if (telemetry == null || !telemetry.backendSynced || string.IsNullOrWhiteSpace(telemetry.timestamp))
+                return false;
+            if (!DateTimeOffset.TryParse(telemetry.timestamp, CultureInfo.InvariantCulture,
+                    DateTimeStyles.AssumeUniversal, out DateTimeOffset sampledAt))
+                return false;
+
+            double ageSeconds = (DateTimeOffset.UtcNow - sampledAt).TotalSeconds;
+            return ageSeconds >= -3 && ageSeconds <= 3;
         }
 
         private bool Accepted(UnityWebRequest request)

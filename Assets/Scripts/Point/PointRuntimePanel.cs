@@ -32,7 +32,8 @@ namespace PDTwin.Point
             public TextMeshProUGUI value;
         }
 
-        private const float DrawerWidth = 570f;
+        private const float CompactDrawerWidth = 650f;
+        private const float ExpandedDrawerWidth = 650f;
         private readonly OverviewRow[] overviewRows = new OverviewRow[3];
         private readonly TextMeshProUGUI[] chipLabels = new TextMeshProUGUI[4];
         private readonly TextMeshProUGUI[] chipValues = new TextMeshProUGUI[4];
@@ -40,6 +41,12 @@ namespace PDTwin.Point
 
         private PDTwinStatusBar statusBar;
         private GameObject drawerOverlay;
+        private GameObject stepFourIntro;
+        private GameObject guideReturnButton;
+        private TextMeshProUGUI drawerHeading;
+        private GameObject detailSection;
+        private GameObject detailCard;
+        private GameObject detailFooter;
         private RectTransform drawerRect;
         private GameObject confirmModal;
         private TextMeshProUGUI submissionState;
@@ -49,6 +56,7 @@ namespace PDTwin.Point
         private Image scoreRingFill;
         private TextMeshProUGUI testEyebrow;
         private TextMeshProUGUI testTitle;
+        private TextMeshProUGUI testInstructions;
         private TextMeshProUGUI testBadge;
         private Image testBadgeSurface;
         private TextMeshProUGUI statusText;
@@ -61,16 +69,10 @@ namespace PDTwin.Point
         public event Action PrimaryRequested;
         public event Action SubmitRequested;
         public event Action<int> ReviewTestRequested;
-        public bool VrWorkspaceEnabled { get; set; }
-        public bool DetailsExpanded => drawerOverlay != null && drawerOverlay.activeSelf;
-        public void SetDetailsExpanded(bool expanded)
-        {
-            if (drawerOverlay != null) drawerOverlay.SetActive(expanded);
-        }
 
         public static PointRuntimePanel Create(string title)
         {
-            GameObject root = SceneUiBinding.Create(
+            GameObject root = new GameObject(
                 "PDTwinPointRuntime_Canvas",
                 typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
 
@@ -83,9 +85,11 @@ namespace PDTwin.Point
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
 
-            PointRuntimePanel panel = root.EnsureUiComponent<PointRuntimePanel>();
+            PointRuntimePanel panel = root.AddComponent<PointRuntimePanel>();
             panel.statusBar = PDTwinStatusBar.Build(root.transform, panel.ToggleDrawer);
             panel.BuildDrawer(title);
+            panel.BuildStepFourIntro();
+            panel.BuildGuideReturnButton();
 
             Bai1RuntimeStatusProvider.Attach(root, panel.statusBar);
             Bai1RuntimeLayoutGuard.Attach(root);
@@ -94,7 +98,13 @@ namespace PDTwin.Point
 
         private void LateUpdate()
         {
-            if (VrWorkspaceEnabled) return;
+            bool operationStepVisible = CircuitManager.Instance != null &&
+                CircuitManager.Instance.IsOperationStepVisible;
+            if (!operationStepVisible && stepFourIntro != null && stepFourIntro.activeSelf)
+                stepFourIntro.SetActive(false);
+            if (guideReturnButton != null)
+                guideReturnButton.SetActive(operationStepVisible && !stepFourIntro.activeSelf);
+
             RectTransform canvasRect = transform as RectTransform;
             if (canvasRect == null || drawerRect == null)
                 return;
@@ -104,30 +114,39 @@ namespace PDTwin.Point
                 return;
 
             lastCanvasWidth = width;
-            drawerRect.offsetMin = new Vector2(-Mathf.Min(DrawerWidth, Mathf.Max(320f, width)), 0f);
+            ApplyDrawerWidth();
+            if (drawerOverlay != null && drawerOverlay.activeSelf)
+                UpdateControlLayout(true);
+        }
+
+        private void OnDestroy()
+        {
+            UpdateControlLayout(false);
         }
 
         private void BuildDrawer(string title)
         {
-            drawerOverlay = SceneUiBinding.Create("ScoreDrawerOverlay", typeof(RectTransform));
+            drawerOverlay = new GameObject("ScoreDrawerOverlay", typeof(RectTransform));
             drawerOverlay.transform.SetParent(transform, false);
             PDTwinRuntimeUiFactory.Stretch(drawerOverlay.GetComponent<RectTransform>());
 
             GameObject scrim = PDTwinRuntimeUiFactory.CreateRect("Scrim", drawerOverlay.transform, PDTwinRuntimeTheme.Scrim);
             PDTwinRuntimeUiFactory.Stretch(scrim.GetComponent<RectTransform>());
-            Button scrimButton = scrim.EnsureUiComponent<Button>();
+            Button scrimButton = scrim.AddComponent<Button>();
             scrimButton.targetGraphic = scrim.GetComponent<Image>();
             scrimButton.transition = Selectable.Transition.None;
             scrimButton.onClick.AddListener(CloseDrawer);
+            // Keep the step-4 control, motor and status panels fully visible and interactive.
+            scrim.SetActive(false);
 
             GameObject drawer = PDTwinRuntimeUiFactory.CreateRect("ScoreDrawer", drawerOverlay.transform, PDTwinRuntimeTheme.Surface);
             drawerRect = drawer.GetComponent<RectTransform>();
             drawerRect.anchorMin = new Vector2(1f, 0f);
             drawerRect.anchorMax = Vector2.one;
             drawerRect.pivot = new Vector2(1f, 0.5f);
-            drawerRect.offsetMin = new Vector2(-DrawerWidth, 0f);
+            drawerRect.offsetMin = new Vector2(-CompactDrawerWidth, 0f);
             drawerRect.offsetMax = Vector2.zero;
-            Shadow drawerShadow = drawer.EnsureUiComponent<Shadow>();
+            Shadow drawerShadow = drawer.AddComponent<Shadow>();
             drawerShadow.effectColor = new Color(0f, 0f, 0f, 0.24f);
             drawerShadow.effectDistance = new Vector2(-10f, 0f);
 
@@ -136,6 +155,112 @@ namespace PDTwin.Point
             BuildFooter(drawer.transform);
             BuildConfirmation(drawerOverlay.transform);
             drawerOverlay.SetActive(false);
+            ApplyDrawerWidth();
+        }
+
+        private void BuildStepFourIntro()
+        {
+            stepFourIntro = PDTwinRuntimeUiFactory.CreateRect("StepFourIntro", transform,
+                new Color(0.04f, 0.06f, 0.10f, 0.55f));
+            PDTwinRuntimeUiFactory.Stretch(stepFourIntro.GetComponent<RectTransform>());
+
+            GameObject card = PDTwinRuntimeUiFactory.CreateRect("IntroCard", stepFourIntro.transform,
+                PDTwinRuntimeTheme.Surface, true);
+            RectTransform rect = card.GetComponent<RectTransform>();
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(700f, 350f);
+            Shadow shadow = card.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.3f);
+            shadow.effectDistance = new Vector2(0f, -9f);
+
+            GameObject accent = PDTwinRuntimeUiFactory.CreateRect("Accent", card.transform,
+                PDTwinRuntimeTheme.PtitRed, true);
+            PDTwinRuntimeUiFactory.AnchorTop(accent.GetComponent<RectTransform>(), 5f, 32f, 32f, 20f);
+
+            TextMeshProUGUI title = PDTwinRuntimeUiFactory.CreateText("Title", card.transform,
+                "Hướng dẫn vận hành và chấm điểm", 31f, PDTwinRuntimeTheme.Ink,
+                FontStyles.Bold, TextAlignmentOptions.Center);
+            title.textWrappingMode = TextWrappingModes.NoWrap;
+            title.overflowMode = TextOverflowModes.Overflow;
+            PDTwinRuntimeUiFactory.AnchorTop(title.rectTransform, 72f, 30f, 30f, 27f);
+
+            TextMeshProUGUI note = PDTwinRuntimeUiFactory.CreateText("Note", card.transform,
+                "Nhấn vào điểm ở góc trên bên phải để xem đề. Chọn Test 1 hoặc Test 2 để đọc yêu cầu, sau đó thực hiện trên Bộ điều khiển.",
+                23f, PDTwinRuntimeTheme.Ink, FontStyles.Bold, TextAlignmentOptions.Center);
+            note.textWrappingMode = TextWrappingModes.Normal;
+            note.overflowMode = TextOverflowModes.Overflow;
+            PDTwinRuntimeUiFactory.AnchorTop(note.rectTransform, 125f, 46f, 46f, 108f);
+
+            Button view = PDTwinRuntimeUiFactory.CreateButton("BeginOperation", card.transform,
+                "BẮT ĐẦU THỰC HIỆN", PDTwinRuntimeTheme.PtitRed, Color.white, 16f);
+            RectTransform viewRect = view.GetComponent<RectTransform>();
+            viewRect.anchorMin = viewRect.anchorMax = new Vector2(0.5f, 0f);
+            viewRect.anchoredPosition = new Vector2(0f, 35f);
+            viewRect.sizeDelta = new Vector2(245f, 58f);
+            view.onClick.AddListener(() =>
+            {
+                stepFourIntro.SetActive(false);
+                guideReturnButton.SetActive(CircuitManager.Instance != null &&
+                    CircuitManager.Instance.IsOperationStepVisible);
+                drawerOverlay.SetActive(true);
+                HideTestDetails();
+                ApplyDrawerWidth();
+                UpdateControlLayout(true);
+            });
+            stepFourIntro.SetActive(false);
+        }
+
+        private void BuildGuideReturnButton()
+        {
+            Button guide = PDTwinRuntimeUiFactory.CreateButton("ReviewGuide", transform,
+                "XEM LẠI HƯỚNG DẪN", PDTwinRuntimeTheme.PtitRed, Color.white, 15f);
+            RectTransform rect = guide.GetComponent<RectTransform>();
+            rect.anchorMin = rect.anchorMax = new Vector2(0f, 0f);
+            rect.pivot = new Vector2(0f, 0f);
+            rect.anchoredPosition = new Vector2(30f, 20f);
+            rect.sizeDelta = new Vector2(230f, 56f);
+            guide.onClick.AddListener(ShowStepFourIntro);
+            guideReturnButton = guide.gameObject;
+            guideReturnButton.SetActive(false);
+        }
+
+        private void ApplyDrawerWidth()
+        {
+            if (drawerRect == null) return;
+            RectTransform canvasRect = transform as RectTransform;
+            float width = canvasRect != null ? canvasRect.rect.width : ExpandedDrawerWidth;
+            bool expanded = detailCard != null && detailCard.activeSelf;
+            drawerRect.offsetMin = new Vector2(-Mathf.Min(expanded ? ExpandedDrawerWidth : CompactDrawerWidth,
+                Mathf.Max(320f, width)), 0f);
+            if (drawerHeading != null)
+                drawerHeading.text = expanded ? "BÀI THỰC HÀNH 1 • CHI TIẾT ĐIỂM" : "CHỌN BÀI TEST";
+            if (drawerOverlay != null && drawerOverlay.activeSelf) UpdateControlLayout(true);
+        }
+
+        public void ShowStepFourIntro()
+        {
+            if (CircuitManager.Instance == null || !CircuitManager.Instance.IsOperationStepVisible)
+                return;
+            if (stepFourIntro == null) return;
+            CloseDrawer();
+            stepFourIntro.transform.SetAsLastSibling();
+            stepFourIntro.SetActive(true);
+        }
+
+        private void ShowTestDetails()
+        {
+            detailSection?.SetActive(true);
+            detailCard?.SetActive(true);
+            detailFooter?.SetActive(true);
+            ApplyDrawerWidth();
+        }
+
+        private void HideTestDetails()
+        {
+            detailSection?.SetActive(false);
+            detailCard?.SetActive(false);
+            detailFooter?.SetActive(false);
+            ApplyDrawerWidth();
         }
 
         private void BuildHeader(Transform parent, string title)
@@ -152,6 +277,7 @@ namespace PDTwin.Point
                 "Heading", header.transform,
                 string.IsNullOrWhiteSpace(title) ? "BÀI THỰC HÀNH 1 • CHI TIẾT ĐIỂM" : title,
                 25f, Color.white, FontStyles.Bold);
+            drawerHeading = heading;
             PlaceStretch(heading.rectTransform, 24f, 17f, 70f, 40f);
 
             Button close = PDTwinRuntimeUiFactory.CreateButton(
@@ -172,16 +298,16 @@ namespace PDTwin.Point
             viewportRect.anchorMax = Vector2.one;
             viewportRect.offsetMin = new Vector2(0f, 90f);
             viewportRect.offsetMax = new Vector2(0f, -102f);
-            viewport.EnsureUiComponent<RectMask2D>();
+            viewport.AddComponent<RectMask2D>();
 
-            ScrollRect scroll = viewport.EnsureUiComponent<ScrollRect>();
+            ScrollRect scroll = viewport.AddComponent<ScrollRect>();
             scroll.horizontal = false;
             scroll.vertical = true;
             scroll.movementType = ScrollRect.MovementType.Clamped;
             scroll.scrollSensitivity = 35f;
             scroll.viewport = viewportRect;
 
-            GameObject body = SceneUiBinding.Create("Body", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+            GameObject body = new GameObject("Body", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
             body.transform.SetParent(viewport.transform, false);
             RectTransform bodyRect = body.GetComponent<RectTransform>();
             bodyRect.anchorMin = new Vector2(0f, 1f);
@@ -206,18 +332,20 @@ namespace PDTwin.Point
 
             BuildSubmissionPill(body.transform);
             BuildScoreCard(body.transform);
-            MakeSectionLabel(body.transform, "TỔNG QUAN THÀNH PHẦN ĐIỂM");
+            MakeSectionLabel(body.transform, "CHỌN BÀI TEST ĐỂ XEM CHI TIẾT");
             for (int i = 0; i < overviewRows.Length; i++)
                 overviewRows[i] = BuildOverviewRow(body.transform, i);
-            MakeSectionLabel(body.transform, "TEST ĐANG HIỂN THỊ");
+            detailSection = MakeSectionLabel(body.transform, "CHI TIẾT BÀI TEST").gameObject;
             BuildTestCard(body.transform);
+            detailSection.SetActive(false);
+            detailCard.SetActive(false);
         }
 
         private void BuildSubmissionPill(Transform parent)
         {
-            GameObject pill = CreateLayoutCard("SubmissionPill", parent, PDTwinRuntimeTheme.PtitRedSoft, 38f);
+            GameObject pill = CreateLayoutCard("SubmissionPill", parent, PDTwinRuntimeTheme.PtitRedSoft, 44f);
             submissionState = PDTwinRuntimeUiFactory.CreateText(
-                "State", pill.transform, "●  Điểm tạm • chưa nộp bài", 13f,
+                "State", pill.transform, "●  Điểm tạm • chưa nộp bài", 18f,
                 PDTwinRuntimeTheme.PtitRedDark, FontStyles.Bold);
             PDTwinRuntimeUiFactory.Stretch(submissionState.rectTransform, 12f, 5f, 12f, 5f);
         }
@@ -225,7 +353,7 @@ namespace PDTwin.Point
         private void BuildScoreCard(Transform parent)
         {
             GameObject card = CreateLayoutCard("ScoreCard", parent, PDTwinRuntimeTheme.Surface, 118f);
-            Outline border = card.EnsureUiComponent<Outline>();
+            Outline border = card.AddComponent<Outline>();
             border.effectColor = PDTwinRuntimeTheme.ProgressTrack;
             border.effectDistance = new Vector2(1f, -1f);
 
@@ -250,14 +378,14 @@ namespace PDTwin.Point
 
             scoreText = PDTwinRuntimeUiFactory.CreateText("Score", card.transform, "0.00 / 10", 29f, PDTwinRuntimeTheme.Ink, FontStyles.Bold);
             PlaceStretch(scoreText.rectTransform, 112f, 52f, 18f, 42f);
-            scoreCaption = PDTwinRuntimeUiFactory.CreateText("Caption", card.transform, "Điểm tốt nhất đã được hệ thống xác nhận", 13f, PDTwinRuntimeTheme.Muted);
-            PlaceStretch(scoreCaption.rectTransform, 112f, 20f, 18f, 31f);
+            scoreCaption = PDTwinRuntimeUiFactory.CreateText("Caption", card.transform, "Điểm tốt nhất đã được hệ thống xác nhận", 18f, PDTwinRuntimeTheme.Ink, FontStyles.Bold);
+            PlaceStretch(scoreCaption.rectTransform, 112f, 12f, 18f, 37f);
         }
 
         private OverviewRow BuildOverviewRow(Transform parent, int rowIndex)
         {
             GameObject card = CreateLayoutCard("Overview_" + rowIndex, parent, PDTwinRuntimeTheme.Surface, 78f);
-            Button button = card.EnsureUiComponent<Button>();
+            Button button = card.AddComponent<Button>();
             button.targetGraphic = card.GetComponent<Image>();
             button.transition = Selectable.Transition.None;
             int capturedIndex = rowIndex;
@@ -265,12 +393,12 @@ namespace PDTwin.Point
             {
                 if (capturedIndex > 0)
                 {
+                    ShowTestDetails();
                     ReviewTestRequested?.Invoke(capturedIndex - 1);
-                    if (VrWorkspaceEnabled) SetDetailsExpanded(true);
                 }
             });
 
-            Outline outline = card.EnsureUiComponent<Outline>();
+            Outline outline = card.AddComponent<Outline>();
             outline.effectColor = PDTwinRuntimeTheme.PtitRed;
             outline.effectDistance = new Vector2(2f, -2f);
             outline.enabled = false;
@@ -283,13 +411,13 @@ namespace PDTwin.Point
             dotRect.anchoredPosition = new Vector2(15f, 0f);
             dotRect.sizeDelta = new Vector2(13f, 13f);
 
-            TextMeshProUGUI title = PDTwinRuntimeUiFactory.CreateText("Title", card.transform, "Thành phần điểm", 15f, PDTwinRuntimeTheme.Ink, FontStyles.Bold);
-            Place(title.rectTransform, 39f, 38f, 280f, 25f);
+            TextMeshProUGUI title = PDTwinRuntimeUiFactory.CreateText("Title", card.transform, "Thành phần điểm", 23f, PDTwinRuntimeTheme.Ink, FontStyles.Bold);
+            Place(title.rectTransform, 39f, 18f, 370f, 43f);
             TextMeshProUGUI evidence = PDTwinRuntimeUiFactory.CreateText("Evidence", card.transform, "Chưa có dữ liệu", 12.5f, PDTwinRuntimeTheme.Muted);
-            PlaceStretch(evidence.rectTransform, 39f, 10f, 155f, 29f);
-            TextMeshProUGUI state = PDTwinRuntimeUiFactory.CreateText("State", card.transform, "CHƯA CHẤM", 11f, PDTwinRuntimeTheme.Muted, FontStyles.Bold, TextAlignmentOptions.Right);
+            evidence.gameObject.SetActive(false);
+            TextMeshProUGUI state = PDTwinRuntimeUiFactory.CreateText("State", card.transform, "CHƯA CHẤM", 16f, PDTwinRuntimeTheme.Ink, FontStyles.Bold, TextAlignmentOptions.Right);
             PlaceRight(state.rectTransform, 16f, 42f, 125f, 22f);
-            TextMeshProUGUI score = PDTwinRuntimeUiFactory.CreateText("Score", card.transform, "0.00 / 0.00", 15f, PDTwinRuntimeTheme.Ink, FontStyles.Bold, TextAlignmentOptions.Right);
+            TextMeshProUGUI score = PDTwinRuntimeUiFactory.CreateText("Score", card.transform, "0.00 / 0.00", 17f, PDTwinRuntimeTheme.Ink, FontStyles.Bold, TextAlignmentOptions.Right);
             PlaceRight(score.rectTransform, 16f, 11f, 145f, 28f);
 
             return new OverviewRow { card = card.GetComponent<Image>(), dot = dot, title = title, evidence = evidence, state = state, score = score, button = button, outline = outline };
@@ -297,27 +425,32 @@ namespace PDTwin.Point
 
         private void BuildTestCard(Transform parent)
         {
-            const float cardHeight = 590f;
+            const float cardHeight = 660f;
             GameObject card = CreateLayoutCard("TestCard", parent, PDTwinRuntimeTheme.Surface, cardHeight);
+            detailCard = card;
 
             testEyebrow = PDTwinRuntimeUiFactory.CreateText("Eyebrow", card.transform, "TEST 1 • CHẾ ĐỘ SỐ VÒNG", 12f, PDTwinRuntimeTheme.PtitRedDark, FontStyles.Bold);
-            PlaceStretch(testEyebrow.rectTransform, 17f, 546f, 110f, 22f);
+            PlaceStretch(testEyebrow.rectTransform, 17f, 616f, 110f, 22f);
             testTitle = PDTwinRuntimeUiFactory.CreateText("Title", card.transform, "Quay thuận 1 vòng ở 10 RPM", 19f, PDTwinRuntimeTheme.Ink, FontStyles.Bold);
-            PlaceStretch(testTitle.rectTransform, 17f, 511f, 110f, 34f);
+            PlaceStretch(testTitle.rectTransform, 17f, 581f, 110f, 34f);
+
+            testInstructions = PDTwinRuntimeUiFactory.CreateText("Instructions", card.transform,
+                string.Empty, 16f, PDTwinRuntimeTheme.Ink, FontStyles.Normal);
+            PlaceStretch(testInstructions.rectTransform, 17f, 520f, 17f, 54f);
 
             testBadgeSurface = PDTwinRuntimeUiFactory.CreateRect("Badge", card.transform, PDTwinRuntimeTheme.WarningSoft, true).GetComponent<Image>();
-            PlaceRight(testBadgeSurface.rectTransform, 16f, 522f, 92f, 38f);
+            PlaceRight(testBadgeSurface.rectTransform, 16f, 592f, 92f, 38f);
             testBadge = PDTwinRuntimeUiFactory.CreateText("Label", testBadgeSurface.transform, "SẴN SÀNG", 11f, PDTwinRuntimeTheme.Warning, FontStyles.Bold, TextAlignmentOptions.Center);
             PDTwinRuntimeUiFactory.Stretch(testBadge.rectTransform, 5f, 4f, 5f, 4f);
 
-            GameObject chipRow = SceneUiBinding.Create("Targets", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            GameObject chipRow = new GameObject("Targets", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             chipRow.transform.SetParent(card.transform, false);
             RectTransform chipRowRect = chipRow.GetComponent<RectTransform>();
             chipRowRect.anchorMin = new Vector2(0f, 1f);
             chipRowRect.anchorMax = new Vector2(1f, 1f);
             chipRowRect.pivot = new Vector2(0.5f, 1f);
-            chipRowRect.offsetMin = new Vector2(16f, -166f);
-            chipRowRect.offsetMax = new Vector2(-16f, -82f);
+            chipRowRect.offsetMin = new Vector2(16f, -236f);
+            chipRowRect.offsetMax = new Vector2(-16f, -152f);
             HorizontalLayoutGroup chipLayout = chipRow.GetComponent<HorizontalLayoutGroup>();
             chipLayout.spacing = 8f;
             chipLayout.childControlWidth = true;
@@ -341,8 +474,8 @@ namespace PDTwin.Point
             statusRect.anchorMin = new Vector2(0f, 1f);
             statusRect.anchorMax = new Vector2(1f, 1f);
             statusRect.pivot = new Vector2(0.5f, 1f);
-            statusRect.offsetMin = new Vector2(16f, -471f);
-            statusRect.offsetMax = new Vector2(-16f, -383f);
+            statusRect.offsetMin = new Vector2(16f, -541f);
+            statusRect.offsetMax = new Vector2(-16f, -453f);
             statusText = PDTwinRuntimeUiFactory.CreateText("Status", statusCard.transform, "Hệ thống đang chuẩn bị dữ liệu chấm.", 13.5f, PDTwinRuntimeTheme.Warning, FontStyles.Bold);
             PDTwinRuntimeUiFactory.Stretch(statusText.rectTransform, 14f, 10f, 14f, 10f);
 
@@ -351,8 +484,8 @@ namespace PDTwin.Point
             attemptRect.anchorMin = new Vector2(0f, 1f);
             attemptRect.anchorMax = new Vector2(1f, 1f);
             attemptRect.pivot = new Vector2(0.5f, 1f);
-            attemptRect.offsetMin = new Vector2(16f, -573f);
-            attemptRect.offsetMax = new Vector2(-16f, -484f);
+            attemptRect.offsetMin = new Vector2(16f, -643f);
+            attemptRect.offsetMax = new Vector2(-16f, -554f);
             TextMeshProUGUI label = PDTwinRuntimeUiFactory.CreateText("Label", attemptCard.transform, "TRẠNG THÁI LƯỢT CHẤM", 10.5f, PDTwinRuntimeTheme.Muted, FontStyles.Bold);
             PlaceStretch(label.rectTransform, 13f, 50f, 13f, 20f);
             attemptText = PDTwinRuntimeUiFactory.CreateText("Summary", attemptCard.transform, "Có tối đa 3 lượt nếu chưa đạt.", 13f, PDTwinRuntimeTheme.Ink);
@@ -366,9 +499,9 @@ namespace PDTwin.Point
             tableRect.anchorMin = new Vector2(0f, 1f);
             tableRect.anchorMax = new Vector2(1f, 1f);
             tableRect.pivot = new Vector2(0.5f, 1f);
-            tableRect.offsetMin = new Vector2(16f, -370f);
-            tableRect.offsetMax = new Vector2(-16f, -178f);
-            Outline outline = table.EnsureUiComponent<Outline>();
+            tableRect.offsetMin = new Vector2(16f, -440f);
+            tableRect.offsetMax = new Vector2(-16f, -248f);
+            Outline outline = table.AddComponent<Outline>();
             outline.effectColor = PDTwinRuntimeTheme.Border;
             outline.effectDistance = new Vector2(1f, -1f);
 
@@ -411,11 +544,13 @@ namespace PDTwin.Point
         private void BuildFooter(Transform parent)
         {
             GameObject footer = PDTwinRuntimeUiFactory.CreateRect("Footer", parent, PDTwinRuntimeTheme.Surface);
+            detailFooter = footer;
             PDTwinRuntimeUiFactory.AnchorBottom(footer.GetComponent<RectTransform>(), 90f);
+            footer.SetActive(false);
             GameObject divider = PDTwinRuntimeUiFactory.CreateRect("Divider", footer.transform, PDTwinRuntimeTheme.Border);
             PDTwinRuntimeUiFactory.AnchorTop(divider.GetComponent<RectTransform>(), 1f);
 
-            GameObject row = SceneUiBinding.Create("Actions", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            GameObject row = new GameObject("Actions", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             row.transform.SetParent(footer.transform, false);
             PDTwinRuntimeUiFactory.Stretch(row.GetComponent<RectTransform>(), 20f, 18f, 20f, 17f);
             HorizontalLayoutGroup layout = row.GetComponent<HorizontalLayoutGroup>();
@@ -495,7 +630,7 @@ namespace PDTwin.Point
             {
                 OverviewRow row = overviewRows[i];
                 bool visible = items != null && i < items.Length && items[i] != null;
-                row.card.gameObject.SetActive(visible);
+                row.card.gameObject.SetActive(visible && i > 0);
                 if (!visible)
                     continue;
                 PointCriterionView item = items[i];
@@ -507,7 +642,7 @@ namespace PDTwin.Point
                 row.state.color = PDTwinRuntimeTheme.HealthColor(item.health);
                 row.card.color = item.selected ? PDTwinRuntimeTheme.PtitRedSoft : PDTwinRuntimeTheme.Surface;
                 row.outline.enabled = item.selected;
-                row.button.interactable = item.interactive || (VrWorkspaceEnabled && i > 0);
+                row.button.interactable = item.interactive;
             }
         }
 
@@ -518,6 +653,12 @@ namespace PDTwin.Point
             testBadge.text = badge ?? string.Empty;
             testBadge.color = PDTwinRuntimeTheme.HealthColor(health);
             testBadgeSurface.color = PDTwinRuntimeTheme.HealthSurface(health);
+        }
+
+        public void SetTestInstructions(string instructions)
+        {
+            if (testInstructions != null)
+                testInstructions.text = instructions ?? string.Empty;
         }
 
         public void SetTargetChips(string[] labels, string[] values)
@@ -579,19 +720,36 @@ namespace PDTwin.Point
         private void ToggleDrawer()
         {
             if (drawerOverlay != null)
-                drawerOverlay.SetActive(!drawerOverlay.activeSelf);
+            {
+                bool open = !drawerOverlay.activeSelf;
+                drawerOverlay.SetActive(open);
+                if (open) HideTestDetails();
+                UpdateControlLayout(open);
+            }
         }
 
         private void CloseDrawer()
         {
             if (drawerOverlay != null)
                 drawerOverlay.SetActive(false);
+            UpdateControlLayout(false);
+        }
+
+        private void UpdateControlLayout(bool open)
+        {
+            if (PLCController_v2.Instance == null || drawerRect == null)
+                return;
+
+            Canvas canvas = GetComponent<Canvas>();
+            float drawerScreenWidth = drawerRect.rect.width * (canvas != null ? canvas.scaleFactor : 1f);
+            PLCController_v2.Instance.SetScoreDrawerOpen(open, drawerScreenWidth,
+                detailCard != null && detailCard.activeSelf);
         }
 
         private static GameObject CreateLayoutCard(string name, Transform parent, Color color, float height)
         {
             GameObject card = PDTwinRuntimeUiFactory.CreateRect(name, parent, color, true);
-            LayoutElement element = card.EnsureUiComponent<LayoutElement>();
+            LayoutElement element = card.AddComponent<LayoutElement>();
             element.preferredHeight = height;
             element.minHeight = height;
             return card;
@@ -599,10 +757,10 @@ namespace PDTwin.Point
 
         private static TextMeshProUGUI MakeSectionLabel(Transform parent, string value)
         {
-            TextMeshProUGUI label = PDTwinRuntimeUiFactory.CreateText("SectionLabel", parent, value, 11f, PDTwinRuntimeTheme.Muted, FontStyles.Bold);
-            LayoutElement element = label.gameObject.EnsureUiComponent<LayoutElement>();
-            element.preferredHeight = 24f;
-            element.minHeight = 24f;
+            TextMeshProUGUI label = PDTwinRuntimeUiFactory.CreateText("SectionLabel", parent, value, 17f, PDTwinRuntimeTheme.Ink, FontStyles.Bold);
+            LayoutElement element = label.gameObject.AddComponent<LayoutElement>();
+            element.preferredHeight = 30f;
+            element.minHeight = 30f;
             return label;
         }
 

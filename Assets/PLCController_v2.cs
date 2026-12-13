@@ -130,6 +130,9 @@ public class PLCController_v2 : MonoBehaviour
     public MotorTelemetry LatestTelemetry { get; private set; } = new MotorTelemetry();
     public bool IsPiOnline { get; private set; }
 
+    public (float Speed, float Rotations, float Angle, string Mode, string Direction) ReadHmiSettings()
+        => (hmiTargetSpeed, hmiTargetRotations, hmiTargetAngle, selectedMotionMode, LatestTelemetry?.direction);
+
     private struct BehaviourEnabledState
     {
         public MonoBehaviour behaviour;
@@ -146,6 +149,18 @@ public class PLCController_v2 : MonoBehaviour
     private string lastStatus = "";
     private GameObject canvasHmiRoot;
     private RectTransform canvasHmiPanelRect;
+    private bool scoreDrawerLayoutSaved;
+    private Vector2 hmiPositionBeforeScoreDrawer;
+    private Vector3 hmiScaleBeforeScoreDrawer;
+    private RectTransform statusCardRect;
+    private Vector2 statusPositionBeforeScoreDrawer;
+    private Vector2 statusSizeBeforeScoreDrawer;
+    private RectTransform motorPipPanelRect;
+    private Vector2 motorPipPositionBeforeScoreDrawer;
+    private Vector2 motorPipSizeBeforeScoreDrawer;
+    private Vector2 motorPipAnchorMinBeforeScoreDrawer;
+    private Vector2 motorPipAnchorMaxBeforeScoreDrawer;
+    private Vector2 motorPipPivotBeforeScoreDrawer;
     private TextMeshProUGUI hmiAngleText;
     private TextMeshProUGUI hmiRotText;
     private TextMeshProUGUI hmiSpeedText;
@@ -903,7 +918,6 @@ public class PLCController_v2 : MonoBehaviour
 
     private void ActivateControlCameraLayout()
     {
-        if (FindFirstObjectByType<PracticalWorldSpace>() != null) return;
         if (!enableControlCameraLayout)
             return;
 
@@ -949,6 +963,7 @@ public class PLCController_v2 : MonoBehaviour
 
         controlCameraLayoutActive = true;
         nextPipCameraRefreshTime = 0f;
+        SetScoreDrawerOpen(true, 0f, true);
     }
 
     private bool IsCanvasHmiScreenSpace()
@@ -986,6 +1001,7 @@ public class PLCController_v2 : MonoBehaviour
 
         RestoreMainCameraFramingBehaviours();
         controlCameraLayoutActive = false;
+        SetScoreDrawerOpen(false, 0f, false);
         mainCameraStateSaved = false;
         controlMainCamera = null;
     }
@@ -1107,33 +1123,33 @@ public class PLCController_v2 : MonoBehaviour
         if (controlBackgroundBlurRoot != null)
             return;
 
-        controlBackgroundBlurRoot = SceneUiBinding.Create("Runtime_Control_Background_Blur");
-        Canvas canvas = controlBackgroundBlurRoot.EnsureUiComponent<Canvas>();
+        controlBackgroundBlurRoot = new GameObject("Runtime_Control_Background_Blur");
+        Canvas canvas = controlBackgroundBlurRoot.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 900;
 
-        CanvasScaler scaler = controlBackgroundBlurRoot.EnsureUiComponent<CanvasScaler>();
+        CanvasScaler scaler = controlBackgroundBlurRoot.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1280f, 720f);
 
-        GameObject background = SceneUiBinding.Create("BlurredCameraBackground");
+        GameObject background = new GameObject("BlurredCameraBackground");
         background.transform.SetParent(controlBackgroundBlurRoot.transform, false);
-        RectTransform backgroundRect = background.EnsureUiComponent<RectTransform>();
+        RectTransform backgroundRect = background.AddComponent<RectTransform>();
         backgroundRect.anchorMin = Vector2.zero;
         backgroundRect.anchorMax = Vector2.one;
         backgroundRect.offsetMin = Vector2.zero;
         backgroundRect.offsetMax = Vector2.zero;
-        controlBackgroundBlurImage = background.EnsureUiComponent<RawImage>();
+        controlBackgroundBlurImage = background.AddComponent<RawImage>();
         controlBackgroundBlurImage.raycastTarget = false;
 
-        GameObject veil = SceneUiBinding.Create("CoolLightVeil");
+        GameObject veil = new GameObject("CoolLightVeil");
         veil.transform.SetParent(controlBackgroundBlurRoot.transform, false);
-        RectTransform veilRect = veil.EnsureUiComponent<RectTransform>();
+        RectTransform veilRect = veil.AddComponent<RectTransform>();
         veilRect.anchorMin = Vector2.zero;
         veilRect.anchorMax = Vector2.one;
         veilRect.offsetMin = Vector2.zero;
         veilRect.offsetMax = Vector2.zero;
-        Image veilImage = veil.EnsureUiComponent<Image>();
+        Image veilImage = veil.AddComponent<Image>();
         veilImage.color = new Color(0.86f, 0.92f, 0.98f, 0.30f);
         veilImage.raycastTarget = false;
 
@@ -1179,16 +1195,16 @@ public class PLCController_v2 : MonoBehaviour
         if (controlCameraOverlayRoot != null)
             return;
 
-        controlCameraOverlayRoot = SceneUiBinding.Create("Runtime_Control_Camera_Overlay");
-        Canvas canvas = controlCameraOverlayRoot.EnsureUiComponent<Canvas>();
+        controlCameraOverlayRoot = new GameObject("Runtime_Control_Camera_Overlay");
+        Canvas canvas = controlCameraOverlayRoot.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 1500;
 
-        CanvasScaler scaler = controlCameraOverlayRoot.EnsureUiComponent<CanvasScaler>();
+        CanvasScaler scaler = controlCameraOverlayRoot.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1280f, 720f);
 
-        controlCameraOverlayRoot.EnsureUiComponent<GraphicRaycaster>();
+        controlCameraOverlayRoot.AddComponent<GraphicRaycaster>();
 
         motorPipImage = CreatePipPanel(
             controlCameraOverlayRoot.transform,
@@ -1216,20 +1232,160 @@ public class PLCController_v2 : MonoBehaviour
         controlCameraOverlayRoot.SetActive(false);
     }
 
+    public void SetScoreDrawerOpen(bool open, float drawerScreenWidth, bool expanded)
+    {
+        if (canvasHmiPanelRect == null || !IsCanvasHmiScreenSpace())
+            return;
+
+        // Reserve the expanded test column for the entire operation step so
+        // opening, selecting or closing a test never moves the three panels.
+        if (controlCameraLayoutActive)
+        {
+            open = true;
+            expanded = true;
+            float scoreCanvasScale = Mathf.Sqrt((Screen.width / 1920f) * (Screen.height / 1080f));
+            drawerScreenWidth = 650f * scoreCanvasScale;
+        }
+
+        motorPipPanelRect = controlCameraOverlayRoot != null
+            ? controlCameraOverlayRoot.transform.Find("MotorPipPanel") as RectTransform : null;
+        statusCardRect = canvasHmiPanelRect.Find("StatusCard") as RectTransform;
+        if (open)
+        {
+            if (!scoreDrawerLayoutSaved)
+            {
+                hmiPositionBeforeScoreDrawer = canvasHmiPanelRect.anchoredPosition;
+                hmiScaleBeforeScoreDrawer = canvasHmiPanelRect.localScale;
+                if (statusCardRect != null)
+                {
+                    statusPositionBeforeScoreDrawer = statusCardRect.anchoredPosition;
+                    statusSizeBeforeScoreDrawer = statusCardRect.sizeDelta;
+                }
+                if (motorPipPanelRect != null)
+                {
+                    motorPipPositionBeforeScoreDrawer = motorPipPanelRect.anchoredPosition;
+                    motorPipSizeBeforeScoreDrawer = motorPipPanelRect.sizeDelta;
+                    motorPipAnchorMinBeforeScoreDrawer = motorPipPanelRect.anchorMin;
+                    motorPipAnchorMaxBeforeScoreDrawer = motorPipPanelRect.anchorMax;
+                    motorPipPivotBeforeScoreDrawer = motorPipPanelRect.pivot;
+                }
+                scoreDrawerLayoutSaved = true;
+            }
+
+            Canvas hmiCanvas = canvasHmiRoot.GetComponent<Canvas>();
+            float hmiScale = hmiCanvas != null ? hmiCanvas.scaleFactor : 1f;
+            canvasHmiPanelRect.localScale = hmiScaleBeforeScoreDrawer * 1.10f;
+            canvasHmiPanelRect.anchoredPosition = hmiPositionBeforeScoreDrawer
+                + new Vector2(-drawerScreenWidth / Mathf.Max(0.01f, hmiScale) + 8f, -22f);
+
+            // Keep the full header below the navigation, including at other aspect ratios.
+            Canvas.ForceUpdateCanvases();
+            Vector3[] controlCorners = new Vector3[4];
+            canvasHmiPanelRect.GetWorldCorners(controlCorners);
+            float controlTop = RectTransformUtility.WorldToScreenPoint(null, controlCorners[1]).y;
+            GameObject navigation = GameObject.Find("StepNavigationBar");
+            if (navigation != null && navigation.transform is RectTransform navigationRect)
+            {
+                Vector3[] navigationCorners = new Vector3[4];
+                navigationRect.GetWorldCorners(navigationCorners);
+                float safeTop = RectTransformUtility.WorldToScreenPoint(null, navigationCorners[0]).y - 16f;
+                if (controlTop > safeTop)
+                    canvasHmiPanelRect.anchoredPosition += new Vector2(0f,
+                        (safeTop - controlTop) / Mathf.Max(0.01f, hmiScale));
+            }
+
+            if (motorPipPanelRect != null)
+            {
+                motorPipPanelRect.anchorMin = new Vector2(0f, 0f);
+                motorPipPanelRect.anchorMax = new Vector2(0f, 0f);
+                motorPipPanelRect.pivot = new Vector2(0f, 0f);
+                motorPipPanelRect.sizeDelta = motorPipSizeBeforeScoreDrawer * (expanded ? 0.72f : 0.78f);
+                motorPipPanelRect.anchoredPosition = new Vector2(40f, motorPipPanelRect.anchoredPosition.y);
+                Canvas.ForceUpdateCanvases();
+                canvasHmiPanelRect.GetWorldCorners(controlCorners);
+                if (expanded)
+                {
+                    // Expanding the test drawer reduces the middle column. Fit the
+                    // controller between the motor column and the drawer, with a gap.
+                    Vector3[] motorFitCorners = new Vector3[4];
+                    motorPipPanelRect.GetWorldCorners(motorFitCorners);
+                    float motorColumnRight = RectTransformUtility.WorldToScreenPoint(null, motorFitCorners[3]).x;
+                    float controllerRight = RectTransformUtility.WorldToScreenPoint(null, controlCorners[3]).x;
+                    float controllerLeft = RectTransformUtility.WorldToScreenPoint(null, controlCorners[0]).x;
+                    float availableWidth = Mathf.Max(1f, controllerRight - motorColumnRight - 20f * hmiScale);
+                    float controllerWidth = Mathf.Max(1f, controllerRight - controllerLeft);
+                    canvasHmiPanelRect.localScale *= Mathf.Min(1f, availableWidth / controllerWidth);
+                    Canvas.ForceUpdateCanvases();
+                    canvasHmiPanelRect.GetWorldCorners(controlCorners);
+                }
+                float alignedTop = RectTransformUtility.WorldToScreenPoint(null, controlCorners[1]).y;
+                RectTransform motorParent = motorPipPanelRect.parent as RectTransform;
+                Vector2 parentPoint;
+                if (motorParent != null && RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    motorParent, new Vector2(0f, alignedTop), null, out parentPoint))
+                {
+                    motorPipPanelRect.anchoredPosition = new Vector2(40f,
+                        parentPoint.y - motorParent.rect.yMin - motorPipPanelRect.rect.height);
+                }
+            }
+
+            if (statusCardRect != null && motorPipPanelRect != null)
+            {
+                Canvas.ForceUpdateCanvases();
+                Vector3[] hmiCorners = new Vector3[4];
+                Vector3[] motorCorners = new Vector3[4];
+                canvasHmiPanelRect.GetWorldCorners(hmiCorners);
+                motorPipPanelRect.GetWorldCorners(motorCorners);
+                float statusScale = hmiScale * canvasHmiPanelRect.localScale.x;
+                float motorLeft = RectTransformUtility.WorldToScreenPoint(null, motorCorners[0]).x;
+                float motorBottom = RectTransformUtility.WorldToScreenPoint(null, motorCorners[0]).y;
+                float motorRight = RectTransformUtility.WorldToScreenPoint(null, motorCorners[3]).x;
+                float hmiLeft = RectTransformUtility.WorldToScreenPoint(null, hmiCorners[0]).x;
+                float hmiTop = RectTransformUtility.WorldToScreenPoint(null, hmiCorners[1]).y;
+                statusCardRect.anchoredPosition = new Vector2(
+                    (motorLeft - hmiLeft) / Mathf.Max(0.01f, statusScale),
+                    (motorBottom - 18f - hmiTop) / Mathf.Max(0.01f, statusScale));
+                statusCardRect.sizeDelta = new Vector2(
+                    (motorRight - motorLeft) / Mathf.Max(0.01f, statusScale),
+                    statusSizeBeforeScoreDrawer.y);
+            }
+        }
+        else if (scoreDrawerLayoutSaved)
+        {
+            canvasHmiPanelRect.anchoredPosition = hmiPositionBeforeScoreDrawer;
+            canvasHmiPanelRect.localScale = hmiScaleBeforeScoreDrawer;
+            if (statusCardRect != null)
+            {
+                statusCardRect.anchoredPosition = statusPositionBeforeScoreDrawer;
+                statusCardRect.sizeDelta = statusSizeBeforeScoreDrawer;
+            }
+            if (motorPipPanelRect != null)
+            {
+                motorPipPanelRect.anchorMin = motorPipAnchorMinBeforeScoreDrawer;
+                motorPipPanelRect.anchorMax = motorPipAnchorMaxBeforeScoreDrawer;
+                motorPipPanelRect.pivot = motorPipPivotBeforeScoreDrawer;
+                motorPipPanelRect.anchoredPosition = motorPipPositionBeforeScoreDrawer;
+                motorPipPanelRect.sizeDelta = motorPipSizeBeforeScoreDrawer;
+            }
+            scoreDrawerLayoutSaved = false;
+        }
+    }
+
     private RawImage CreatePipPanel(Transform parent, string name, string title, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 anchoredPosition, Vector2 size)
     {
-        GameObject panel = SceneUiBinding.Create(name);
+        GameObject panel = new GameObject(name);
         panel.transform.SetParent(parent, false);
 
-        RectTransform panelRect = panel.EnsureUiComponent<RectTransform>();
+        RectTransform panelRect = panel.AddComponent<RectTransform>();
         panelRect.anchorMin = anchorMin;
         panelRect.anchorMax = anchorMax;
         panelRect.pivot = pivot;
         panelRect.anchoredPosition = anchoredPosition;
         panelRect.sizeDelta = size;
 
-        Image background = panel.EnsureUiComponent<Image>();
+        Image background = panel.AddComponent<Image>();
         background.color = new Color(1f, 1f, 1f, 0.92f);
+        ApplyRoundedImage(background);
         background.raycastTarget = false;
         AddShadow(panel, new Color(0f, 0f, 0f, 0.32f), new Vector2(0f, -5f));
 
@@ -1237,15 +1393,28 @@ public class PLCController_v2 : MonoBehaviour
         label.alignment = TextAlignmentOptions.MidlineLeft;
         label.color = new Color(0.08f, 0.1f, 0.12f, 1f);
 
-        GameObject view = SceneUiBinding.Create("View");
+        GameObject view = new GameObject("View");
         view.transform.SetParent(panel.transform, false);
-        RectTransform viewRect = view.EnsureUiComponent<RectTransform>();
+        RectTransform viewRect = view.AddComponent<RectTransform>();
         viewRect.anchorMin = Vector2.zero;
         viewRect.anchorMax = Vector2.one;
         viewRect.offsetMin = new Vector2(6f, 6f);
         viewRect.offsetMax = new Vector2(-6f, -30f);
 
-        RawImage rawImage = view.EnsureUiComponent<RawImage>();
+        Image clipImage = view.AddComponent<Image>();
+        ApplyRoundedImage(clipImage);
+        clipImage.raycastTarget = false;
+        Mask cameraMask = view.AddComponent<Mask>();
+        cameraMask.showMaskGraphic = true;
+
+        GameObject cameraImage = new GameObject("CameraImage", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
+        cameraImage.transform.SetParent(view.transform, false);
+        RectTransform cameraImageRect = cameraImage.GetComponent<RectTransform>();
+        cameraImageRect.anchorMin = Vector2.zero;
+        cameraImageRect.anchorMax = Vector2.one;
+        cameraImageRect.offsetMin = Vector2.zero;
+        cameraImageRect.offsetMax = Vector2.zero;
+        RawImage rawImage = cameraImage.GetComponent<RawImage>();
         rawImage.color = Color.white;
         rawImage.raycastTarget = false;
         return rawImage;
@@ -1310,9 +1479,9 @@ public class PLCController_v2 : MonoBehaviour
         if (camera != null)
             return camera;
 
-        GameObject cameraObject = SceneUiBinding.Create(name);
+        GameObject cameraObject = new GameObject(name);
         cameraObject.transform.SetParent(transform, false);
-        camera = cameraObject.EnsureUiComponent<Camera>();
+        camera = cameraObject.AddComponent<Camera>();
         camera.enabled = false;
         return camera;
     }
@@ -1860,34 +2029,34 @@ public class PLCController_v2 : MonoBehaviour
         bool usesSceneHmi = hmiScreenObject != null;
         canvasHmiRoot = usesSceneHmi
             ? hmiScreenObject.transform.parent.gameObject
-            : SceneUiBinding.Create("Runtime_Pi_HMI_Canvas");
+            : new GameObject("Runtime_Pi_HMI_Canvas");
 
         Canvas canvas = canvasHmiRoot.GetComponent<Canvas>();
         if (canvas == null)
-            canvas = canvasHmiRoot.EnsureUiComponent<Canvas>();
+            canvas = canvasHmiRoot.AddComponent<Canvas>();
         if (!usesSceneHmi)
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 1000;
 
         CanvasScaler scaler = canvasHmiRoot.GetComponent<CanvasScaler>();
         if (scaler == null)
-            scaler = canvasHmiRoot.EnsureUiComponent<CanvasScaler>();
+            scaler = canvasHmiRoot.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1280f, 720f);
 
         if (canvasHmiRoot.GetComponent<GraphicRaycaster>() == null)
-            canvasHmiRoot.EnsureUiComponent<GraphicRaycaster>();
+            canvasHmiRoot.AddComponent<GraphicRaycaster>();
 
         GameObject panel = hmiScreenObject != null
             ? hmiScreenObject
-            : SceneUiBinding.Create("HMI_Screen");
+            : new GameObject("HMI_Screen");
         if (panel.transform.parent != canvasHmiRoot.transform)
             panel.transform.SetParent(canvasHmiRoot.transform, false);
 
         Vector2 panelSize = new Vector2(590f, 516f);
         canvasHmiPanelRect = panel.GetComponent<RectTransform>();
         if (canvasHmiPanelRect == null)
-            canvasHmiPanelRect = panel.EnsureUiComponent<RectTransform>();
+            canvasHmiPanelRect = panel.AddComponent<RectTransform>();
 
         RectTransform rootRect = canvasHmiRoot.GetComponent<RectTransform>();
         bool screenSpaceHmi = canvas.renderMode != RenderMode.WorldSpace;
@@ -1938,7 +2107,7 @@ public class PLCController_v2 : MonoBehaviour
 
         Image panelImage = panel.GetComponent<Image>();
         if (panelImage == null)
-            panelImage = panel.EnsureUiComponent<Image>();
+            panelImage = panel.AddComponent<Image>();
         panelImage.color = new Color(1f, 1f, 1f, 0.98f);
         ApplyRoundedImage(panelImage);
         AddShadow(panel, new Color(0.04f, 0.09f, 0.16f, 0.22f), new Vector2(0f, -8f));
@@ -2125,22 +2294,22 @@ public class PLCController_v2 : MonoBehaviour
             return;
 
         bool usesSceneHmi = hmiScreenObject != null;
-        canvasHmiRoot = usesSceneHmi ? hmiScreenObject.transform.parent.gameObject : SceneUiBinding.Create("Runtime_Pi_HMI_Canvas");
+        canvasHmiRoot = usesSceneHmi ? hmiScreenObject.transform.parent.gameObject : new GameObject("Runtime_Pi_HMI_Canvas");
         Canvas canvas = canvasHmiRoot.GetComponent<Canvas>();
         if (canvas == null)
-            canvas = canvasHmiRoot.EnsureUiComponent<Canvas>();
+            canvas = canvasHmiRoot.AddComponent<Canvas>();
         if (!usesSceneHmi)
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 1000;
 
         CanvasScaler scaler = canvasHmiRoot.GetComponent<CanvasScaler>();
         if (scaler == null)
-            scaler = canvasHmiRoot.EnsureUiComponent<CanvasScaler>();
+            scaler = canvasHmiRoot.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1280f, 720f);
 
         if (canvasHmiRoot.GetComponent<GraphicRaycaster>() == null)
-            canvasHmiRoot.EnsureUiComponent<GraphicRaycaster>();
+            canvasHmiRoot.AddComponent<GraphicRaycaster>();
 
         Color screenBg = new Color(0.92f, 0.99f, 0.98f, 1f);
         Color card = new Color(0.985f, 1f, 1f, 0.98f);
@@ -2151,13 +2320,13 @@ public class PLCController_v2 : MonoBehaviour
         Color redBtn = new Color(0.95f, 0.18f, 0.18f, 1f);
         Color orangeBtn = new Color(1f, 0.47f, 0.05f, 1f);
 
-        GameObject panel = hmiScreenObject != null ? hmiScreenObject : SceneUiBinding.Create("HMI_Screen");
+        GameObject panel = hmiScreenObject != null ? hmiScreenObject : new GameObject("HMI_Screen");
         if (panel.transform.parent != canvasHmiRoot.transform)
             panel.transform.SetParent(canvasHmiRoot.transform, false);
 
         canvasHmiPanelRect = panel.GetComponent<RectTransform>();
         if (canvasHmiPanelRect == null)
-            canvasHmiPanelRect = panel.EnsureUiComponent<RectTransform>();
+            canvasHmiPanelRect = panel.AddComponent<RectTransform>();
         Vector2 modernHmiSize = new Vector2(620f, 480f);
         RectTransform rootRect = canvasHmiRoot.GetComponent<RectTransform>();
         bool screenSpaceHmi = canvas.renderMode != RenderMode.WorldSpace;
@@ -2201,7 +2370,7 @@ public class PLCController_v2 : MonoBehaviour
 
         Image panelImage = panel.GetComponent<Image>();
         if (panelImage == null)
-            panelImage = panel.EnsureUiComponent<Image>();
+            panelImage = panel.AddComponent<Image>();
         panelImage.color = screenBg;
         AddShadow(panel, new Color(0.02f, 0.16f, 0.16f, 0.18f), new Vector2(0f, -6f));
 
@@ -2273,34 +2442,34 @@ public class PLCController_v2 : MonoBehaviour
             return;
 
         bool usesSceneHmi = hmiScreenObject != null;
-        canvasHmiRoot = usesSceneHmi ? hmiScreenObject.transform.parent.gameObject : SceneUiBinding.Create("Runtime_Pi_HMI_Canvas");
+        canvasHmiRoot = usesSceneHmi ? hmiScreenObject.transform.parent.gameObject : new GameObject("Runtime_Pi_HMI_Canvas");
         Canvas canvas = canvasHmiRoot.GetComponent<Canvas>();
         if (canvas == null)
-            canvas = canvasHmiRoot.EnsureUiComponent<Canvas>();
+            canvas = canvasHmiRoot.AddComponent<Canvas>();
         if (!usesSceneHmi)
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 1000;
 
         CanvasScaler scaler = canvasHmiRoot.GetComponent<CanvasScaler>();
         if (scaler == null)
-            scaler = canvasHmiRoot.EnsureUiComponent<CanvasScaler>();
+            scaler = canvasHmiRoot.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1280f, 720f);
 
         if (canvasHmiRoot.GetComponent<GraphicRaycaster>() == null)
-            canvasHmiRoot.EnsureUiComponent<GraphicRaycaster>();
+            canvasHmiRoot.AddComponent<GraphicRaycaster>();
 
         Color green = new Color(0.18f, 0.55f, 0.20f, 1f);
         Color red = new Color(0.72f, 0.12f, 0.12f, 1f);
         Color blueBtn = new Color(0.16f, 0.34f, 0.72f, 1f);
         Color redBtn = new Color(0.82f, 0.14f, 0.14f, 1f);
 
-        GameObject panel = hmiScreenObject != null ? hmiScreenObject : SceneUiBinding.Create("HMI_Screen");
+        GameObject panel = hmiScreenObject != null ? hmiScreenObject : new GameObject("HMI_Screen");
         if (panel.transform.parent != canvasHmiRoot.transform)
             panel.transform.SetParent(canvasHmiRoot.transform, false);
         canvasHmiPanelRect = panel.GetComponent<RectTransform>();
         if (canvasHmiPanelRect == null)
-            canvasHmiPanelRect = panel.EnsureUiComponent<RectTransform>();
+            canvasHmiPanelRect = panel.AddComponent<RectTransform>();
         if (!usesSceneHmi)
         {
             canvasHmiPanelRect.anchorMin = new Vector2(0f, 1f);
@@ -2312,7 +2481,7 @@ public class PLCController_v2 : MonoBehaviour
         }
         Image panelImage = panel.GetComponent<Image>();
         if (panelImage == null)
-            panelImage = panel.EnsureUiComponent<Image>();
+            panelImage = panel.AddComponent<Image>();
         panelImage.color = new Color(0f, 0f, 0f, 0.25f);
 
         Transform gp = MakeSubPanel(panel.transform, "Green", new Vector2(0f, 0f), new Vector2(410f, 300f), green);
@@ -2373,7 +2542,7 @@ public class PLCController_v2 : MonoBehaviour
     {
         Shadow shadow = target.GetComponent<Shadow>();
         if (shadow == null)
-            shadow = target.EnsureUiComponent<Shadow>();
+            shadow = target.AddComponent<Shadow>();
 
         shadow.effectColor = color;
         shadow.effectDistance = distance;
@@ -2382,18 +2551,18 @@ public class PLCController_v2 : MonoBehaviour
 
     private Transform MakeSubPanel(Transform parent, string name, Vector2 pos, Vector2 size, Color color)
     {
-        GameObject go = SceneUiBinding.Create(name);
+        GameObject go = new GameObject(name);
         go.transform.SetParent(parent, false);
-        RectTransform rect = go.EnsureUiComponent<RectTransform>();
+        RectTransform rect = go.AddComponent<RectTransform>();
         rect.anchorMin = new Vector2(0f, 1f);
         rect.anchorMax = new Vector2(0f, 1f);
         rect.pivot = new Vector2(0f, 1f);
         rect.anchoredPosition = pos;
         rect.sizeDelta = size;
-        Image image = go.EnsureUiComponent<Image>();
+        Image image = go.AddComponent<Image>();
         image.color = color;
         ApplyRoundedImage(image);
-        go.EnsureUiComponent<RectMask2D>();
+        go.AddComponent<RectMask2D>();
         AddShadow(go, new Color(0.02f, 0.16f, 0.16f, 0.12f), new Vector2(0f, -4f));
         return go.transform;
     }
@@ -2418,15 +2587,15 @@ public class PLCController_v2 : MonoBehaviour
         Vector2 size,
         Color color)
     {
-        GameObject go = SceneUiBinding.Create(name);
+        GameObject go = new GameObject(name);
         go.transform.SetParent(parent, false);
-        RectTransform rect = go.EnsureUiComponent<RectTransform>();
+        RectTransform rect = go.AddComponent<RectTransform>();
         rect.anchorMin = new Vector2(0f, 1f);
         rect.anchorMax = new Vector2(0f, 1f);
         rect.pivot = new Vector2(0f, 1f);
         rect.anchoredPosition = position;
         rect.sizeDelta = size;
-        Image image = go.EnsureUiComponent<Image>();
+        Image image = go.AddComponent<Image>();
         image.color = color;
         image.raycastTarget = false;
         return image;
@@ -2463,7 +2632,7 @@ public class PLCController_v2 : MonoBehaviour
 
         Outline outline = target.GetComponent<Outline>();
         if (outline == null)
-            outline = target.EnsureUiComponent<Outline>();
+            outline = target.AddComponent<Outline>();
         outline.effectColor = color;
         outline.effectDistance = new Vector2(width, -width);
         outline.useGraphicAlpha = true;
@@ -2499,15 +2668,15 @@ public class PLCController_v2 : MonoBehaviour
 
     private void CreateInstitutionHeader(Transform parent, Vector2 panelSize, Color brandRed)
     {
-        GameObject logoBox = SceneUiBinding.Create("InstitutionLogo");
+        GameObject logoBox = new GameObject("InstitutionLogo");
         logoBox.transform.SetParent(parent, false);
-        RectTransform logoRect = logoBox.EnsureUiComponent<RectTransform>();
+        RectTransform logoRect = logoBox.AddComponent<RectTransform>();
         logoRect.anchorMin = new Vector2(0f, 1f);
         logoRect.anchorMax = new Vector2(0f, 1f);
         logoRect.pivot = new Vector2(0f, 1f);
         logoRect.anchoredPosition = new Vector2(14f, -7f);
         logoRect.sizeDelta = new Vector2(58f, 58f);
-        Image logoImage = logoBox.EnsureUiComponent<Image>();
+        Image logoImage = logoBox.AddComponent<Image>();
         logoImage.color = Color.white;
         logoImage.raycastTarget = false;
         logoImage.preserveAspect = true;
@@ -2527,15 +2696,15 @@ public class PLCController_v2 : MonoBehaviour
             fallbackLogo.color = brandRed;
         }
 
-        GameObject banner = SceneUiBinding.Create("InstitutionNameBanner");
+        GameObject banner = new GameObject("InstitutionNameBanner");
         banner.transform.SetParent(parent, false);
-        RectTransform bannerRect = banner.EnsureUiComponent<RectTransform>();
+        RectTransform bannerRect = banner.AddComponent<RectTransform>();
         bannerRect.anchorMin = new Vector2(0f, 1f);
         bannerRect.anchorMax = new Vector2(0f, 1f);
         bannerRect.pivot = new Vector2(0f, 1f);
         bannerRect.anchoredPosition = new Vector2(70f, -14f);
         bannerRect.sizeDelta = new Vector2(panelSize.x - 84f, 44f);
-        Image bannerImage = banner.EnsureUiComponent<Image>();
+        Image bannerImage = banner.AddComponent<Image>();
         bannerImage.color = brandRed;
         bannerImage.raycastTarget = false;
         AddShadow(banner, new Color(0f, 0f, 0f, 0.18f), new Vector2(0f, -4f));
@@ -2547,32 +2716,32 @@ public class PLCController_v2 : MonoBehaviour
 
     private TMP_InputField CreateInputField(Transform parent, string name, string initial, Vector2 pos, Vector2 size, int fontSize)
     {
-        GameObject go = SceneUiBinding.Create(name);
+        GameObject go = new GameObject(name);
         go.transform.SetParent(parent, false);
-        RectTransform rect = go.EnsureUiComponent<RectTransform>();
+        RectTransform rect = go.AddComponent<RectTransform>();
         rect.anchorMin = new Vector2(0f, 1f);
         rect.anchorMax = new Vector2(0f, 1f);
         rect.pivot = new Vector2(0f, 1f);
         rect.anchoredPosition = pos;
         rect.sizeDelta = size;
-        Image inputBackground = go.EnsureUiComponent<Image>();
+        Image inputBackground = go.AddComponent<Image>();
         inputBackground.color = new Color(0.91f, 0.94f, 0.99f, 1f);
         ApplyRoundedImage(inputBackground);
         AddShadow(go, new Color(0.02f, 0.16f, 0.16f, 0.10f), new Vector2(0f, -2f));
 
-        GameObject textGo = SceneUiBinding.Create("Text");
+        GameObject textGo = new GameObject("Text");
         textGo.transform.SetParent(go.transform, false);
-        RectTransform tr = textGo.EnsureUiComponent<RectTransform>();
+        RectTransform tr = textGo.AddComponent<RectTransform>();
         tr.anchorMin = Vector2.zero;
         tr.anchorMax = Vector2.one;
         tr.offsetMin = new Vector2(6f, 2f);
         tr.offsetMax = new Vector2(-6f, -2f);
-        TextMeshProUGUI t = textGo.EnsureUiComponent<TextMeshProUGUI>();
+        TextMeshProUGUI t = textGo.AddComponent<TextMeshProUGUI>();
         t.fontSize = fontSize;
         t.color = Color.black;
         t.alignment = TextAlignmentOptions.Center;
 
-        TMP_InputField input = go.EnsureUiComponent<TMP_InputField>();
+        TMP_InputField input = go.AddComponent<TMP_InputField>();
         input.textViewport = rect;
         input.textComponent = t;
         input.contentType = TMP_InputField.ContentType.DecimalNumber;
@@ -2582,17 +2751,17 @@ public class PLCController_v2 : MonoBehaviour
 
     private TextMeshProUGUI CreateText(Transform parent, string name, string value, Vector2 anchoredPosition, Vector2 size, int fontSize, bool bold)
     {
-        GameObject go = SceneUiBinding.Create(name);
+        GameObject go = new GameObject(name);
         go.transform.SetParent(parent, false);
 
-        RectTransform rect = go.EnsureUiComponent<RectTransform>();
+        RectTransform rect = go.AddComponent<RectTransform>();
         rect.anchorMin = new Vector2(0f, 1f);
         rect.anchorMax = new Vector2(0f, 1f);
         rect.pivot = new Vector2(0f, 1f);
         rect.anchoredPosition = anchoredPosition;
         rect.sizeDelta = size;
 
-        TextMeshProUGUI text = go.EnsureUiComponent<TextMeshProUGUI>();
+        TextMeshProUGUI text = go.AddComponent<TextMeshProUGUI>();
         text.text = value;
         text.fontSize = fontSize;
         text.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
@@ -2604,22 +2773,22 @@ public class PLCController_v2 : MonoBehaviour
 
     private Button CreateButton(Transform parent, string name, string label, Vector2 anchoredPosition, Vector2 size, Color color)
     {
-        GameObject go = SceneUiBinding.Create(name);
+        GameObject go = new GameObject(name);
         go.transform.SetParent(parent, false);
 
-        RectTransform rect = go.EnsureUiComponent<RectTransform>();
+        RectTransform rect = go.AddComponent<RectTransform>();
         rect.anchorMin = new Vector2(0f, 1f);
         rect.anchorMax = new Vector2(0f, 1f);
         rect.pivot = new Vector2(0f, 1f);
         rect.anchoredPosition = anchoredPosition;
         rect.sizeDelta = size;
 
-        Image image = go.EnsureUiComponent<Image>();
+        Image image = go.AddComponent<Image>();
         image.color = color;
         ApplyRoundedImage(image);
         AddShadow(go, new Color(0f, 0f, 0f, 0.18f), new Vector2(0f, -4f));
 
-        Button button = go.EnsureUiComponent<Button>();
+        Button button = go.AddComponent<Button>();
         ColorBlock colors = button.colors;
         colors.highlightedColor = color * 1.15f;
         colors.pressedColor = color * 0.85f;

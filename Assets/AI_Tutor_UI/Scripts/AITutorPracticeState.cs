@@ -10,6 +10,7 @@ namespace PDTwin.AITutor
         public int visible_step;
         public int practice_step;
         public int correct_wires;
+        public int connected_wires;
         public int total_wires;
         public string selected_socket;
         public bool wiring_popup;

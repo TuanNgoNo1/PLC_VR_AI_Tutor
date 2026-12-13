@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using TMPro;
@@ -7,6 +7,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using PDTwin.Point;
 
 public class CircuitManager : MonoBehaviour
 {
@@ -100,7 +101,7 @@ public class CircuitManager : MonoBehaviour
     private bool pendingStepCompletion;
     private int popupClosedFrame = -1;
     private int visibleStepIndex;
-    public int VisiblePracticeStepIndex => visibleStepIndex;
+    private bool stepFourIntroShown;
     private int highestUnlockedStepIndex;
     private bool hmiSceneLoading;
     private string cheatCodeBuffer = string.Empty;
@@ -147,6 +148,10 @@ public class CircuitManager : MonoBehaviour
     private Material newBoardMaterial;
     private GameObject newBoardSurface;
     private GameObject newSocketVisualRoot;
+    private GameObject motorSocketLabelRoot;
+    private readonly List<MotorSocketLabelBinding> motorSocketLabels =
+        new List<MotorSocketLabelBinding>();
+    private SocketPoint hoveredSocket;
     private SceneAuthoredWiringBoard sceneAuthoredWiringBoard;
     private readonly List<SavedRendererVisibility> legacyRendererStates = new List<SavedRendererVisibility>();
     private readonly List<SavedSocketPose> savedSocketPoses = new List<SavedSocketPose>();
@@ -171,6 +176,13 @@ public class CircuitManager : MonoBehaviour
         public string SocketB;
     }
 
+    private sealed class MotorSocketLabelBinding
+    {
+        public SocketPoint Socket;
+        public RectTransform Rect;
+        public Vector2 ScreenOffset;
+    }
+
     private sealed class SavedRendererVisibility
     {
         public Renderer Renderer;
@@ -187,6 +199,24 @@ public class CircuitManager : MonoBehaviour
     }
 
     public bool IsPopupVisible => popupVisible || Time.frameCount == popupClosedFrame;
+    public bool IsOperationStepVisible => visibleStepIndex == HmiStepIndex;
+    public int VisibleStepNumber => visibleStepIndex + 1;
+    public int PracticeStepNumber => Mathf.Clamp(currentStepIndex + 1, 1, NavigationStepCount);
+    public string SelectedSocketId => selectedSocket != null ? selectedSocket.socketID : null;
+
+    public IEnumerable<(int Step, string First, string Second, bool Correct)> ReadConnectedWires()
+    {
+        for (int index = 0; index < stepRoots.Count; index++)
+        {
+            foreach (WireBody wire in GetStepWires(stepRoots[index]))
+            {
+                var first = wire.plugA?.connectedSocket;
+                var second = wire.plugB?.connectedSocket;
+                if (wire.isFullyConnected && first != null && second != null)
+                    yield return (index + 1, first.socketID, second.socketID, wire.isCorrect);
+            }
+        }
+    }
 
     private void Awake()
     {
@@ -201,7 +231,37 @@ public class CircuitManager : MonoBehaviour
     private void Update()
     {
         HandleCompletionCheatCode();
+        UpdateSocketHover();
         HandleSocketClickInput();
+        UpdateMotorSocketLabelPositions();
+    }
+
+    private void UpdateSocketHover()
+    {
+        SocketPoint nextHoveredSocket = null;
+        bool canHover = connectBySocketClick && initialized && !popupVisible &&
+            !systemUnlocked && visibleStepIndex == currentStepIndex;
+        if (canHover)
+        {
+            Vector2 screenPosition = Mouse.current != null
+                ? Mouse.current.position.ReadValue()
+                : (Vector2)Input.mousePosition;
+            if (!IsScreenPointInside(resetStepButton, screenPosition) &&
+                !IsScreenPointInside(previousStepButton, screenPosition) &&
+                !IsPointerOverStepNavigation(screenPosition))
+            {
+                nextHoveredSocket = FindSocketAtScreenPosition(screenPosition);
+            }
+        }
+
+        if (hoveredSocket == nextHoveredSocket)
+            return;
+
+        if (hoveredSocket != null)
+            hoveredSocket.SetPointerHover(false);
+        hoveredSocket = nextHoveredSocket;
+        if (hoveredSocket != null)
+            hoveredSocket.SetPointerHover(true);
     }
 
     private void HandleSocketClickInput()
@@ -331,6 +391,7 @@ public class CircuitManager : MonoBehaviour
         CreateGuideReturnButton();
         CreatePracticalWorkspaceLayout();
         ApplyNewServoBoardLayout();
+        CreateMotorSocketLabels(Camera.main);
         EnsureBoardStepHeading();
         ApplyExtraBoldPracticalText();
 
@@ -366,13 +427,6 @@ public class CircuitManager : MonoBehaviour
 
     private void ApplyNewServoBoardLayout()
     {
-        if (gameObject.scene.name == "Sy_scene")
-        {
-            var spatial = GetComponent<PracticalWorldSpace>();
-            if (spatial == null) spatial = gameObject.EnsureUiComponent<PracticalWorldSpace>();
-            spatial.InitializeBoard();
-            return;
-        }
         sceneAuthoredWiringBoard = FindFirstObjectByType<SceneAuthoredWiringBoard>(
             FindObjectsInactive.Include);
         if (sceneAuthoredWiringBoard != null && sceneAuthoredWiringBoard.boardRenderer != null)
@@ -479,38 +533,38 @@ public class CircuitManager : MonoBehaviour
             { "GND_24V", new Vector2(246f, 228f) },
             { "5VDC", new Vector2(396f, 228f) },
             { "GND_5V", new Vector2(523f, 228f) },
-            { "X4", new Vector2(137f, 412f) },
-            { "X3", new Vector2(137f, 478.5f) },
-            { "X2", new Vector2(137f, 544.5f) },
-            { "X1", new Vector2(137f, 608f) },
-            { "X0", new Vector2(137f, 672f) },
-            { "SS", new Vector2(137f, 734.5f) },
+            { "X4", new Vector2(137f, 410.5f) },
+            { "X3", new Vector2(137f, 473.5f) },
+            { "X2", new Vector2(137f, 537.5f) },
+            { "X1", new Vector2(137f, 600.5f) },
+            { "X0", new Vector2(137f, 665.5f) },
+            { "SS", new Vector2(137f, 730.5f) },
             { "Y4", new Vector2(409f, 418.5f) },
             { "Y3", new Vector2(409f, 486f) },
             { "Y2", new Vector2(408.5f, 554f) },
-            { "Y1", new Vector2(409f, 625f) },
-            { "Y0", new Vector2(408.5f, 698.5f) },
+            { "Y1", new Vector2(408.65f, 624.13f) },
+            { "Y0", new Vector2(408.51f, 689.15f) },
             { "+V4", new Vector2(537.5f, 427f) },
             { "+V3", new Vector2(537.5f, 502f) },
             { "+V2", new Vector2(537.5f, 578.5f) },
-            { "+V1", new Vector2(537f, 654.5f) },
-            { "+V0", new Vector2(538f, 733f) },
+            { "+V1", new Vector2(539.2f, 656.6f) },
+            { "+V0", new Vector2(538.6f, 731.8f) },
             { "Pin11", new Vector2(678f, 338f) },
             { "Pin12", new Vector2(678f, 400f) },
             { "Pin9", new Vector2(678f, 460f) },
             { "Pin10", new Vector2(678f, 524.5f) },
             { "Pin15", new Vector2(678f, 611f) },
             { "Pin16", new Vector2(678f, 672f) },
-            { "Pin13", new Vector2(678f, 729f) },
-            { "Pin14", new Vector2(678f, 785.5f) },
+            { "Pin13", new Vector2(678.85f, 724.9f) },
+            { "Pin14", new Vector2(678.75f, 782.2f) },
             { "oA", new Vector2(863.5f, 377f) },
             { "oB", new Vector2(865.5f, 458.5f) },
             { "oC", new Vector2(865.5f, 535f) },
-            { "Motor_A", new Vector2(1088f, 560f) },
-            { "Motor_B", new Vector2(1088f, 621f) },
-            { "Motor_C", new Vector2(1087.5f, 681.5f) },
-            { "Enc_A", new Vector2(1128f, 805.5f) },
-            { "Enc_B", new Vector2(1128f, 884f) }
+            { "Motor_A", new Vector2(1071.3f, 562.1f) },
+            { "Motor_B", new Vector2(1070.5f, 619.5f) },
+            { "Motor_C", new Vector2(1071f, 676.7f) },
+            { "Enc_A", new Vector2(1130f, 802f) },
+            { "Enc_B", new Vector2(1130.5f, 885.5f) }
         };
 
         foreach (SocketPoint socket in FindObjectsByType<SocketPoint>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -521,10 +575,8 @@ public class CircuitManager : MonoBehaviour
             SavedSocketPose socketPose = GetOrCreateSocketPose(socket);
             float horizontal = pixel.x / boardTexture.width - 0.5f;
             float vertical = 0.5f - pixel.y / boardTexture.height;
-            socket.transform.position = layoutCenter +
-                right * (horizontal * width) +
-                up * (vertical * height) +
-                surfaceNormal * 0.01f;
+            socket.transform.position = surface.transform.TransformPoint(
+                new Vector3(horizontal, vertical, 0f)) + surfaceNormal * 0.01f;
             socket.transform.rotation = surface.transform.rotation;
             socketPose.WiringPosition = socket.transform.position;
             socketPose.WiringRotation = socket.transform.rotation;
@@ -592,7 +644,7 @@ public class CircuitManager : MonoBehaviour
         float height = ProjectedBoundsSize(bounds, up);
         Dictionary<string, Vector2> normalizedPositions = new Dictionary<string, Vector2>
         {
-            { "X2", new Vector2(137f / 1448f - 0.5f, 0.5f - 544.5f / 1086f) },
+            { "X2", new Vector2(137f / 1448f - 0.5f, 0.5f - 537.5f / 1086f) },
             { "Y2", new Vector2(408.5f / 1448f - 0.5f, 0.5f - 554f / 1086f) },
             { "Y3", new Vector2(409f / 1448f - 0.5f, 0.5f - 486f / 1086f) },
             { "Y4", new Vector2(409f / 1448f - 0.5f, 0.5f - 418.5f / 1086f) },
@@ -602,17 +654,17 @@ public class CircuitManager : MonoBehaviour
             { "Pin16", new Vector2(678f / 1448f - 0.5f, 0.5f - 672f / 1086f) }
         };
 
-        GameObject root = SceneUiBinding.Create("NonInteractiveSocketObstacles_Runtime");
+        GameObject root = new GameObject("NonInteractiveSocketObstacles_Runtime");
         root.transform.SetParent(newBoardSurface.transform, false);
         foreach (KeyValuePair<string, Vector2> entry in normalizedPositions)
         {
-            GameObject obstacle = SceneUiBinding.Create("AvoidSocket_" + entry.Key);
+            GameObject obstacle = new GameObject("AvoidSocket_" + entry.Key);
             obstacle.transform.SetParent(root.transform, true);
             obstacle.transform.position = bounds.center +
                 right * (entry.Value.x * width) +
                 up * (entry.Value.y * height) +
                 normal * 0.012f;
-            obstacle.EnsureUiComponent<WireRoutingObstacle>();
+            obstacle.AddComponent<WireRoutingObstacle>();
         }
     }
 
@@ -670,10 +722,20 @@ public class CircuitManager : MonoBehaviour
             Vector3 authoredPosition = sceneAuthoredWiringBoard.wiringPositions[i];
             float normalizedX = Vector3.Dot(authoredPosition - oldCenter, right) / oldWidth;
             float normalizedY = Vector3.Dot(authoredPosition - oldCenter, up) / oldHeight;
-            Vector3 fittedPosition = newCenter +
-                right * (normalizedX * newWidth) +
-                up * (normalizedY * newHeight) +
-                normal * 0.01f;
+            bool hasExactMotorPixel = false;
+            if (texture != null && texture.width > 0 && texture.height > 0 &&
+                TryGetScreenCalibratedSocketPixel(socket.socketID, out Vector2 calibratedPixel))
+            {
+                normalizedX = calibratedPixel.x / texture.width - 0.5f;
+                normalizedY = 0.5f - calibratedPixel.y / texture.height;
+                hasExactMotorPixel = true;
+            }
+            Vector3 fittedPosition = hasExactMotorPixel
+                ? surface.TransformPoint(new Vector3(normalizedX, normalizedY, 0f)) + normal * 0.01f
+                : newCenter +
+                  right * (normalizedX * newWidth) +
+                  up * (normalizedY * newHeight) +
+                  normal * 0.01f;
             sceneAuthoredWiringBoard.wiringPositions[i] = fittedPosition;
             socket.transform.SetPositionAndRotation(fittedPosition, surface.rotation);
 
@@ -686,6 +748,9 @@ public class CircuitManager : MonoBehaviour
             if (jack == null)
                 continue;
             jack.position = fittedPosition;
+            jack.rotation = Quaternion.LookRotation(
+                (mainCamera.transform.position - fittedPosition).normalized,
+                mainCamera.transform.up);
             if (TryGetRendererBounds(jack.gameObject, out Bounds jackBounds))
             {
                 float currentDiameter = Mathf.Max(
@@ -698,6 +763,8 @@ public class CircuitManager : MonoBehaviour
                 if (currentDiameter > 0.000001f && targetDiameter > 0f)
                     jack.localScale *= targetDiameter / currentDiameter;
             }
+
+            CenterJackVisual(jack, fittedPosition, mainCamera);
         }
     }
 
@@ -709,7 +776,7 @@ public class CircuitManager : MonoBehaviour
         if (newSocketVisualRoot != null)
             Destroy(newSocketVisualRoot);
 
-        newSocketVisualRoot = SceneUiBinding.Create("NewWiringSocketVisuals");
+        newSocketVisualRoot = new GameObject("NewWiringSocketVisuals");
         int createdCount = 0;
         HashSet<string> missingResources = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -732,9 +799,11 @@ public class CircuitManager : MonoBehaviour
             GameObject visual = Instantiate(jackPrefab, newSocketVisualRoot.transform, false);
             visual.name = $"Jack_{socket.socketID}_{colorName}";
             visual.transform.position = socket.transform.position;
-            // The supplied jack faces local +Z. The board Quad faces the camera
-            // on local -Z, so turn the jack around and point its opening forward.
-            visual.transform.rotation = mainCamera.transform.rotation * Quaternion.Euler(0f, 180f, 0f);
+            // Point local +Z at the perspective camera so the jack's depth
+            // remains concentric instead of projecting sideways.
+            visual.transform.rotation = Quaternion.LookRotation(
+                (mainCamera.transform.position - socket.transform.position).normalized,
+                mainCamera.transform.up);
             visual.transform.localScale = Vector3.one;
 
             if (TryGetRendererBounds(visual, out Bounds bounds))
@@ -749,6 +818,12 @@ public class CircuitManager : MonoBehaviour
                 if (currentDiameter > 0.000001f && targetDiameter > 0f)
                     visual.transform.localScale *= targetDiameter / currentDiameter;
             }
+
+
+            CenterJackVisual(
+                visual.transform,
+                socket.transform.position,
+                mainCamera);
 
             foreach (Renderer renderer in visual.GetComponentsInChildren<Renderer>(true))
             {
@@ -812,6 +887,204 @@ public class CircuitManager : MonoBehaviour
         return Vector3.Distance(center, edge);
     }
 
+    private void CreateMotorSocketLabels(Camera camera)
+    {
+        if (camera == null || newSocketVisualRoot == null)
+            return;
+
+        if (motorSocketLabelRoot != null)
+            Destroy(motorSocketLabelRoot);
+
+        motorSocketLabels.Clear();
+        motorSocketLabelRoot = new GameObject(
+            "MotorSocketLabels",
+            typeof(RectTransform),
+            typeof(Canvas),
+            typeof(CanvasScaler));
+        motorSocketLabelRoot.transform.SetParent(transform, false);
+
+        Canvas canvas = motorSocketLabelRoot.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 4700;
+
+        CanvasScaler scaler = motorSocketLabelRoot.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+        scaler.matchWidthOrHeight = 0.5f;
+
+        string[] socketIds = { "Motor_A", "Motor_B", "Motor_C" };
+        foreach (string socketId in socketIds)
+        {
+            SocketPoint socket = FindObjectsByType<SocketPoint>(
+                    FindObjectsInactive.Include,
+                    FindObjectsSortMode.None)
+                .FirstOrDefault(candidate =>
+                    candidate != null &&
+                    string.Equals(candidate.socketID, socketId, StringComparison.OrdinalIgnoreCase));
+            if (socket == null)
+                continue;
+
+            GameObject labelBackgroundObject = new GameObject(
+                "Label_" + socketId,
+                typeof(RectTransform),
+                typeof(CanvasRenderer),
+                typeof(Image));
+            labelBackgroundObject.transform.SetParent(motorSocketLabelRoot.transform, false);
+
+            RectTransform backgroundRect = labelBackgroundObject.GetComponent<RectTransform>();
+            backgroundRect.anchorMin = new Vector2(0.5f, 0.5f);
+            backgroundRect.anchorMax = new Vector2(0.5f, 0.5f);
+            backgroundRect.pivot = new Vector2(0f, 0.5f);
+            backgroundRect.sizeDelta = new Vector2(84f, 25f);
+
+            Image background = labelBackgroundObject.GetComponent<Image>();
+            background.color = new Color32(255, 255, 255, 248);
+            background.sprite = GetSocketLabelBackgroundSprite();
+            background.type = Image.Type.Sliced;
+            background.raycastTarget = false;
+
+            GameObject labelObject = new GameObject(
+                "Text",
+                typeof(RectTransform),
+                typeof(CanvasRenderer),
+                typeof(TextMeshProUGUI));
+            labelObject.transform.SetParent(labelBackgroundObject.transform, false);
+            TextMeshProUGUI label = labelObject.GetComponent<TextMeshProUGUI>();
+            label.text = socketId;
+            label.fontSize = 16f;
+            label.fontStyle = FontStyles.Bold;
+            label.fontWeight = FontWeight.Black;
+            label.alignment = TextAlignmentOptions.Center;
+            label.enableWordWrapping = false;
+            label.overflowMode = TextOverflowModes.Overflow;
+            label.color = GetMotorSocketLabelColor(socket.acceptColor);
+            label.outlineColor = new Color32(255, 255, 255, 210);
+            label.outlineWidth = 0.14f;
+            label.margin = Vector4.zero;
+            label.raycastTarget = false;
+
+            Vector2 preferredTextSize = label.GetPreferredValues(label.text);
+            backgroundRect.sizeDelta = new Vector2(
+                Mathf.Ceil(preferredTextSize.x) + 10f,
+                Mathf.Ceil(preferredTextSize.y) + 4f);
+
+            RectTransform textRect = label.rectTransform;
+            StretchRect(textRect);
+            motorSocketLabels.Add(new MotorSocketLabelBinding
+            {
+                Socket = socket,
+                Rect = backgroundRect,
+                ScreenOffset = new Vector2(14f, 0f)
+            });
+        }
+
+        SocketPoint ground5VSocket = FindObjectsByType<SocketPoint>(
+                FindObjectsInactive.Include,
+                FindObjectsSortMode.None)
+            .FirstOrDefault(candidate =>
+                candidate != null &&
+                string.Equals(candidate.socketID, "GND_5V", StringComparison.OrdinalIgnoreCase));
+        if (ground5VSocket != null)
+        {
+            GameObject labelObject = new GameObject(
+                "Label_GND_5V",
+                typeof(RectTransform),
+                typeof(CanvasRenderer),
+                typeof(TextMeshProUGUI));
+            labelObject.transform.SetParent(motorSocketLabelRoot.transform, false);
+
+            TextMeshProUGUI label = labelObject.GetComponent<TextMeshProUGUI>();
+            label.text = "GND_5V";
+            // Match the large red "5VDC" heading baked into the board artwork.
+            label.fontSize = 24f;
+            label.fontStyle = FontStyles.Bold;
+            label.fontWeight = FontWeight.Black;
+            label.alignment = TextAlignmentOptions.MidlineLeft;
+            label.enableWordWrapping = false;
+            label.overflowMode = TextOverflowModes.Overflow;
+            label.color = Color.black;
+            label.outlineColor = new Color32(255, 255, 255, 220);
+            label.outlineWidth = 0.1f;
+            label.raycastTarget = false;
+
+            RectTransform rect = label.rectTransform;
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0f, 0.5f);
+            rect.sizeDelta = new Vector2(150f, 34f);
+            motorSocketLabels.Add(new MotorSocketLabelBinding
+            {
+                Socket = ground5VSocket,
+                Rect = rect,
+                ScreenOffset = new Vector2(19f, 24f)
+            });
+        }
+
+        UpdateMotorSocketLabelPositions();
+    }
+
+    private static Color GetMotorSocketLabelColor(WireColor wireColor)
+    {
+        switch (wireColor)
+        {
+            case WireColor.Red:
+                return new Color(1f, 0.018f, 0.035f, 1f);
+            case WireColor.Yellow:
+                return new Color32(180, 83, 9, 255);
+            case WireColor.Black:
+                return new Color(0.075f, 0.085f, 0.11f, 1f);
+            case WireColor.Green:
+                return new Color(0.015f, 0.9f, 0.12f, 1f);
+            case WireColor.Blue:
+                return new Color(0.015f, 0.38f, 1f, 1f);
+            default:
+                return new Color32(24, 52, 94, 255);
+        }
+    }
+
+    private void UpdateMotorSocketLabelPositions()
+    {
+        if (motorSocketLabelRoot == null)
+            return;
+
+        bool boardVisible = newSocketVisualRoot != null &&
+            newSocketVisualRoot.activeInHierarchy &&
+            (newBoardSurface == null || newBoardSurface.activeInHierarchy);
+        if (motorSocketLabelRoot.activeSelf != boardVisible)
+            motorSocketLabelRoot.SetActive(boardVisible);
+        if (!boardVisible)
+            return;
+
+        Camera camera = Camera.main;
+        RectTransform canvasRect = motorSocketLabelRoot.transform as RectTransform;
+        if (camera == null || canvasRect == null)
+            return;
+
+        foreach (MotorSocketLabelBinding binding in motorSocketLabels)
+        {
+            if (binding.Socket == null || binding.Rect == null)
+                continue;
+
+            Vector3 screen = camera.WorldToScreenPoint(binding.Socket.transform.position);
+            if (screen.z <= camera.nearClipPlane)
+            {
+                binding.Rect.gameObject.SetActive(false);
+                continue;
+            }
+
+            binding.Rect.gameObject.SetActive(true);
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    canvasRect,
+                    screen,
+                    null,
+                    out Vector2 canvasPoint))
+            {
+                binding.Rect.anchoredPosition = canvasPoint + binding.ScreenOffset;
+            }
+        }
+    }
+
     private static bool TryGetRendererBounds(GameObject root, out Bounds bounds)
     {
         Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
@@ -821,10 +1094,87 @@ public class CircuitManager : MonoBehaviour
             return false;
         }
 
-        bounds = renderers[0].bounds;
-        for (int i = 1; i < renderers.Length; i++)
-            bounds.Encapsulate(renderers[i].bounds);
-        return true;
+        bounds = default;
+        bool initialized = false;
+        foreach (Renderer renderer in renderers)
+        {
+            Bounds local = renderer.localBounds;
+            for (int x = -1; x <= 1; x += 2)
+            for (int y = -1; y <= 1; y += 2)
+            for (int z = -1; z <= 1; z += 2)
+            {
+                Vector3 corner = local.center + Vector3.Scale(
+                    local.extents,
+                    new Vector3(x, y, z));
+                Vector3 worldCorner = renderer.transform.TransformPoint(corner);
+                if (!initialized)
+                {
+                    bounds = new Bounds(worldCorner, Vector3.zero);
+                    initialized = true;
+                }
+                else
+                {
+                    bounds.Encapsulate(worldCorner);
+                }
+            }
+        }
+
+        return initialized;
+    }
+
+    private static void CenterJackVisual(
+        Transform jack,
+        Vector3 socketPosition,
+        Camera camera)
+    {
+        if (jack == null || camera == null ||
+            !TryGetRendererBounds(jack.gameObject, out Bounds bounds))
+            return;
+
+        Vector3 socketScreen = camera.WorldToScreenPoint(socketPosition);
+        Vector3 visualScreen = camera.WorldToScreenPoint(bounds.center);
+        Vector3 alignedCenter = camera.ScreenToWorldPoint(
+            new Vector3(socketScreen.x, socketScreen.y, visualScreen.z));
+        jack.position += alignedCenter - bounds.center;
+    }
+
+    private static bool TryGetScreenCalibratedSocketPixel(string socketId, out Vector2 pixel)
+    {
+        switch (socketId)
+        {
+            // Screen-calibrated coordinates for the angled perspective board.
+            case "24VDC": pixel = new Vector2(121.86f, 234.59f); return true;
+            case "GND_24V": pixel = new Vector2(249.03f, 234.59f); return true;
+            case "5VDC": pixel = new Vector2(395.73f, 234.59f); return true;
+            case "GND_5V": pixel = new Vector2(520.04f, 234.59f); return true;
+            case "X4": pixel = new Vector2(142.39f, 413.17f); return true;
+            case "X3": pixel = new Vector2(142.43f, 474.81f); return true;
+            case "X2": pixel = new Vector2(142.32f, 537.44f); return true;
+            case "X1": pixel = new Vector2(142.36f, 599.08f); return true;
+            case "X0": pixel = new Vector2(142.38f, 662.69f); return true;
+            case "SS": pixel = new Vector2(142.40f, 726.29f); return true;
+            case "Pin11": pixel = new Vector2(671.75f, 342.22f); return true;
+            case "Pin12": pixel = new Vector2(671.69f, 402.89f); return true;
+            case "Pin9": pixel = new Vector2(671.77f, 461.60f); return true;
+            case "Pin10": pixel = new Vector2(671.79f, 524.72f); return true;
+            case "Pin15": pixel = new Vector2(671.74f, 609.36f); return true;
+            case "Pin16": pixel = new Vector2(671.79f, 669.05f); return true;
+            case "Pin13": pixel = new Vector2(672.61f, 720.81f); return true;
+            case "Pin14": pixel = new Vector2(672.50f, 776.88f); return true;
+            case "+V1": pixel = new Vector2(535.87f, 653.98f); return true;
+            case "+V0": pixel = new Vector2(535.25f, 727.56f); return true;
+            case "Y1": pixel = new Vector2(408.20f, 622.20f); return true;
+            case "Y0": pixel = new Vector2(408.02f, 685.83f); return true;
+            case "Motor_A": pixel = new Vector2(1071.3f, 562.1f); return true;
+            case "Motor_B": pixel = new Vector2(1070.5f, 619.5f); return true;
+            case "Motor_C": pixel = new Vector2(1071f, 676.7f); return true;
+            case "oA": pixel = new Vector2(853.18f, 380.39f); return true;
+            case "oB": pixel = new Vector2(855.26f, 460.13f); return true;
+            case "oC": pixel = new Vector2(855.23f, 534.99f); return true;
+            case "Enc_A": pixel = new Vector2(1114.05f, 796.25f); return true;
+            case "Enc_B": pixel = new Vector2(1114.45f, 877.96f); return true;
+            default: pixel = default; return false;
+        }
     }
 
     private bool TryFitBoardInsideModelPanel(
@@ -959,7 +1309,6 @@ public class CircuitManager : MonoBehaviour
 
     private void SetOriginalOperationScreenVisible(bool visible)
     {
-        if (GetComponent<PracticalWorldSpace>() != null) return;
         if (newBoardSurface != null)
             newBoardSurface.SetActive(!visible);
         if (newSocketVisualRoot != null)
@@ -1021,7 +1370,7 @@ public class CircuitManager : MonoBehaviour
 
         ResponsiveCameraFraming framing = mainCamera.GetComponent<ResponsiveCameraFraming>();
         if (framing == null)
-            framing = mainCamera.gameObject.EnsureUiComponent<ResponsiveCameraFraming>();
+            framing = mainCamera.gameObject.AddComponent<ResponsiveCameraFraming>();
 
         framing.designAspect = createPracticalWorkspaceLayout
             ? 16f / 9f
@@ -1056,8 +1405,8 @@ public class CircuitManager : MonoBehaviour
         boardStepHeading = FindFirstObjectByType<BoardStepHeading>(FindObjectsInactive.Include);
         if (boardStepHeading == null)
         {
-            GameObject headingObject = SceneUiBinding.Create("BoardStepHeading");
-            boardStepHeading = headingObject.EnsureUiComponent<BoardStepHeading>();
+            GameObject headingObject = new GameObject("BoardStepHeading");
+            boardStepHeading = headingObject.AddComponent<BoardStepHeading>();
         }
     }
 
@@ -1122,19 +1471,14 @@ public class CircuitManager : MonoBehaviour
 
     private void CompleteAllWiringStepsWithCheat()
     {
-        if (systemUnlocked)
-            return;
-
         pendingStepCompletion = false;
         popupVisible = false;
 
         if (stepResultPopupRoot != null)
             stepResultPopupRoot.SetActive(false);
 
-        currentStepIndex = stepRoots.Count;
-        visibleStepIndex = HmiStepIndex;
-        highestUnlockedStepIndex = HmiStepIndex;
-        completedWires = totalWires;
+        Dictionary<string, SocketPoint> socketsById = FindSocketsById();
+        int connectedWires = 0;
 
         foreach (GameObject stepRoot in stepRoots)
         {
@@ -1146,11 +1490,26 @@ public class CircuitManager : MonoBehaviour
                 if (wire == null)
                     continue;
 
-                wire.isFullyConnected = true;
-                wire.isCorrect = true;
+                RestorePlugConnection(wire.plugA, wire.correctSocketA, socketsById);
+                RestorePlugConnection(wire.plugB, wire.correctSocketB, socketsById);
+                wire.RefreshConnectionState();
+                if (wire.isFullyConnected && wire.isCorrect)
+                    connectedWires++;
             }
         }
 
+        completedWires = connectedWires;
+        if (connectedWires != totalWires)
+        {
+            Debug.LogError($"[Circuit] Cheat code: chỉ nối đúng {connectedWires}/{totalWires} dây; kiểm tra socket còn thiếu.");
+            return;
+        }
+
+        currentStepIndex = stepRoots.Count;
+        visibleStepIndex = HmiStepIndex;
+        highestUnlockedStepIndex = HmiStepIndex;
+
+        SaveWireConnections();
         ShowAllCompletedWires();
         UnlockSystem();
         UpdateStepNavigationBar();
@@ -1289,13 +1648,6 @@ public class CircuitManager : MonoBehaviour
         focusedStepSockets.Clear();
     }
 
-    public bool CanPointAtWiringSocket(SocketPoint socket) =>
-        connectBySocketClick && initialized && !popupVisible && !systemUnlocked &&
-        currentStepIndex >= 0 && currentStepIndex < stepRoots.Count &&
-        visibleStepIndex == currentStepIndex && focusedStepSockets.Contains(socket);
-
-    public int ConnectionSequence { get; private set; }
-
     public void HandleSocketClicked(SocketPoint socket)
     {
         if (!connectBySocketClick || !initialized || socket == null || popupVisible || systemUnlocked ||
@@ -1317,7 +1669,6 @@ public class CircuitManager : MonoBehaviour
 
             selectedSocket = socket;
             selectedSocket.SetClickSelection(true);
-            MultisensoryFeedback.PlayWireEndSelected();
             ShowClickInstruction(
                 $"\u0110\u00E3 ch\u1ECDn <b>{socket.socketID}</b>. H\u00E3y ch\u1ECDn \u0111\u1EA7u c\u1EAFm c\u00F2n l\u1EA1i.");
             return;
@@ -1336,14 +1687,11 @@ public class CircuitManager : MonoBehaviour
             !wire.isCorrect && PairMatchesWire(wire, firstSocket.socketID, socket.socketID));
         if (matchingWire == null)
         {
-            MultisensoryFeedback.PlayConnectionResult(firstSocket, socket, false);
             ShowWrongSocketPairPopup(firstSocket, socket, wires);
             return;
         }
 
         ConnectWireToSockets(matchingWire, firstSocket, socket);
-        ConnectionSequence++;
-        MultisensoryFeedback.PlayConnectionResult(matchingWire, true);
         RefreshClickToConnectPresentation();
         UpdatePracticalWorkspaceLayout();
         ShowClickInstruction(
@@ -1378,10 +1726,8 @@ public class CircuitManager : MonoBehaviour
             foreach (WireBody wire in GetStepWires(stepRoot))
             {
                 int wireNumber = GetWireNumber(wire);
-                // The imported right-angle cable prefabs contain fixed geometry
-                // authored for the old board. Build each connected cable from
-                // its live socket anchors so both ends and its length follow the
-                // replacement board exactly.
+                // Build each connected cable from its live socket anchors so
+                // both ends and its length follow the replacement board.
                 CreateProceduralWireInstance(wireNumber, wire, modelRoot);
             }
         }
@@ -1419,9 +1765,9 @@ public class CircuitManager : MonoBehaviour
         if (wire == null || parent == null)
             return;
 
-        GameObject instance = SceneUiBinding.Create(key + "_ConnectedWire");
+        GameObject instance = new GameObject(key + "_ConnectedWire");
         instance.transform.SetParent(parent, false);
-        ProceduralConnectedWire proceduralWire = instance.EnsureUiComponent<ProceduralConnectedWire>();
+        ProceduralConnectedWire proceduralWire = instance.AddComponent<ProceduralConnectedWire>();
         proceduralWire.Configure(wire, GetProceduralWireColor(wire));
         instance.SetActive(false);
         replacementWireInstances[key] = instance;
@@ -1472,11 +1818,11 @@ public class CircuitManager : MonoBehaviour
     {
         switch (wire != null ? wire.wireColor : WireColor.Any)
         {
-            case WireColor.Red: return new Color(0.82f, 0.025f, 0.035f, 1f);
-            case WireColor.Black: return new Color(0.035f, 0.04f, 0.05f, 1f);
-            case WireColor.Yellow: return new Color(1f, 0.72f, 0.02f, 1f);
-            case WireColor.Green: return new Color(0.02f, 0.55f, 0.14f, 1f);
-            case WireColor.Blue: return new Color(0.05f, 0.25f, 0.85f, 1f);
+            case WireColor.Red: return new Color(1f, 0.018f, 0.035f, 1f);
+            case WireColor.Black: return new Color(0.075f, 0.085f, 0.11f, 1f);
+            case WireColor.Yellow: return new Color(1f, 0.84f, 0.015f, 1f);
+            case WireColor.Green: return new Color(0.015f, 0.9f, 0.12f, 1f);
+            case WireColor.Blue: return new Color(0.015f, 0.38f, 1f, 1f);
             default: return Color.white;
         }
     }
@@ -1625,6 +1971,9 @@ public class CircuitManager : MonoBehaviour
         if (plcControllerV2 != null)
             plcControllerV2.SetRuntimeHmiVisible(true);
 
+        if (!stepFourIntroShown)
+            StartCoroutine(ShowStepFourIntroWhenReady());
+
         Scene hmiScene = SceneManager.GetSceneByName(hmiSceneName);
         if (hmiScene.isLoaded || hmiSceneLoading)
             return;
@@ -1653,6 +2002,22 @@ public class CircuitManager : MonoBehaviour
             if (visibleStepIndex != HmiStepIndex)
                 CloseHmiScene();
         };
+    }
+
+    private System.Collections.IEnumerator ShowStepFourIntroWhenReady()
+    {
+        float deadline = Time.unscaledTime + 5f;
+        while (Time.unscaledTime < deadline && visibleStepIndex == HmiStepIndex)
+        {
+            PointRuntimePanel panel = FindFirstObjectByType<PointRuntimePanel>();
+            if (panel != null)
+            {
+                stepFourIntroShown = true;
+                panel.ShowStepFourIntro();
+                yield break;
+            }
+            yield return null;
+        }
     }
 
     private void CloseHmiScene()
@@ -2190,7 +2555,7 @@ public class CircuitManager : MonoBehaviour
 
     private void CreateSocketLabelBackground(TextMeshProUGUI label, Transform parent, string backgroundName)
     {
-        GameObject background = SceneUiBinding.Create(
+        GameObject background = new GameObject(
             backgroundName,
             typeof(RectTransform),
             typeof(Canvas),
@@ -2238,7 +2603,7 @@ public class CircuitManager : MonoBehaviour
             ? new Vector2(900f, 320f)
             : stepResultPopupSize;
 
-        stepResultPopupRoot = SceneUiBinding.Create(
+        stepResultPopupRoot = new GameObject(
             "StepResultPopup_Canvas",
             typeof(RectTransform),
             typeof(Canvas),
@@ -2388,7 +2753,7 @@ public class CircuitManager : MonoBehaviour
         buttonImage.type = Image.Type.Sliced;
         SetCenteredRect(buttonObject.GetComponent<RectTransform>(), new Vector2(160f, 58f), new Vector2(0f, -128f));
 
-        Button okButton = buttonObject.EnsureUiComponent<Button>();
+        Button okButton = buttonObject.AddComponent<Button>();
         ColorBlock buttonColors = okButton.colors;
         buttonColors.normalColor = new Color(0.74f, 0.07f, 0.09f, 1f);
         buttonColors.highlightedColor = new Color(0.84f, 0.1f, 0.12f, 1f);
@@ -2421,7 +2786,7 @@ public class CircuitManager : MonoBehaviour
 
         HideLegacyPracticalPanels();
 
-        practicalWorkspaceRoot = SceneUiBinding.Create(
+        practicalWorkspaceRoot = new GameObject(
             "PracticalWorkspace_Canvas",
             typeof(RectTransform),
             typeof(Canvas),
@@ -2439,7 +2804,7 @@ public class CircuitManager : MonoBehaviour
         workspaceScaler.referenceResolution = new Vector2(1920f, 1080f);
         workspaceScaler.matchWidthOrHeight = 0.5f;
 
-        Color pageBackground = new Color(0.965f, 0.965f, 0.965f, 1f);
+        Color pageBackground = Color.white;
         Color cardBorder = new Color(0.84f, 0.85f, 0.87f, 1f);
         Color cardShadow = new Color(0.12f, 0.14f, 0.17f, 0.12f);
         Color textColor = new Color(0.25f, 0.28f, 0.33f, 1f);
@@ -2455,7 +2820,7 @@ public class CircuitManager : MonoBehaviour
         CreateWorkspaceCard(
             practicalWorkspaceRoot.transform,
             "ModelPanel",
-            new Vector2(525f, 144f),
+            new Vector2(525f, 245f),
             new Vector2(1348f, 804f),
             cardBorder,
             cardShadow);
@@ -2463,7 +2828,7 @@ public class CircuitManager : MonoBehaviour
         GameObject guideCard = CreateWorkspaceCard(
             practicalWorkspaceRoot.transform,
             "GuideCard",
-            new Vector2(52f, 144f),
+            new Vector2(52f, 245f),
             new Vector2(442f, 544f),
             cardBorder,
             cardShadow);
@@ -2510,7 +2875,7 @@ public class CircuitManager : MonoBehaviour
             practicalWorkspaceRoot.transform,
             "PreviousStepButton",
             "\u2190  B\u01B0\u1EDBc tr\u01B0\u1EDBc",
-            new Vector2(52f, 710f),
+            new Vector2(52f, 814f),
             new Vector2(210f, 70f),
             ShowPreviousPracticalStep);
         previousStepButtonShadow = practicalWorkspaceRoot.transform
@@ -2519,13 +2884,13 @@ public class CircuitManager : MonoBehaviour
             practicalWorkspaceRoot.transform,
             "ResetStepButton",
             "L\u00E0m l\u1EA1i",
-            new Vector2(282f, 710f),
+            new Vector2(282f, 814f),
             new Vector2(210f, 70f),
             ResetVisibleStep);
         resetStepButtonShadow = practicalWorkspaceRoot.transform
             .Find("ResetStepButton_Shadow") as RectTransform;
 
-        if (gameObject.scene.name != "Sy_scene") CreatePracticalWorkspaceMasks(pageBackground);
+        CreatePracticalWorkspaceMasks(pageBackground);
         UpdatePracticalWorkspaceLayout();
     }
 
@@ -2581,7 +2946,7 @@ public class CircuitManager : MonoBehaviour
         buttonImage.type = Image.Type.Sliced;
         SetTopLeftRect(buttonObject.GetComponent<RectTransform>(), size, position);
 
-        Button button = buttonObject.EnsureUiComponent<Button>();
+        Button button = buttonObject.AddComponent<Button>();
         button.targetGraphic = buttonImage;
         button.onClick.AddListener(() => InvokePracticalAction(callback));
         ColorBlock colors = button.colors;
@@ -2615,7 +2980,7 @@ public class CircuitManager : MonoBehaviour
 
     private void CreatePracticalWorkspaceMasks(Color backgroundColor)
     {
-        practicalWorkspaceMaskRoot = SceneUiBinding.Create(
+        practicalWorkspaceMaskRoot = new GameObject(
             "PracticalWorkspaceMasks_Canvas",
             typeof(RectTransform),
             typeof(Canvas),
@@ -2636,7 +3001,7 @@ public class CircuitManager : MonoBehaviour
 
         GameObject bottomMask = CreatePopupImage(practicalWorkspaceMaskRoot.transform, "BottomMask", backgroundColor);
         bottomMask.GetComponent<Image>().raycastTarget = false;
-        SetTopLeftRect(bottomMask.GetComponent<RectTransform>(), new Vector2(1920f, 132f), new Vector2(0f, 948f));
+        SetTopLeftRect(bottomMask.GetComponent<RectTransform>(), new Vector2(1920f, 30f), new Vector2(0f, 1050f));
     }
 
     private void HideLegacyPracticalPanels()
@@ -2827,12 +3192,12 @@ public class CircuitManager : MonoBehaviour
         {
             RectTransform resetRect = resetStepButton.transform as RectTransform;
             if (resetRect != null)
-                resetRect.anchoredPosition = new Vector2(showPrevious ? 282f : 52f, -710f);
+                resetRect.anchoredPosition = new Vector2(showPrevious ? 282f : 52f, -814f);
             resetStepButton.interactable = !popupVisible && !systemUnlocked &&
                 visibleStepIndex == currentStepIndex && currentStepIndex < stepRoots.Count;
         }
         if (resetStepButtonShadow != null)
-            resetStepButtonShadow.anchoredPosition = new Vector2(showPrevious ? 282f : 52f, -714f);
+            resetStepButtonShadow.anchoredPosition = new Vector2(showPrevious ? 282f : 52f, -818f);
     }
 
     private void ApplyExtraBoldPracticalText()
@@ -2927,7 +3292,7 @@ public class CircuitManager : MonoBehaviour
         if (!createStepNavigationBar || stepNavigationRoot != null)
             return;
 
-        stepNavigationRoot = SceneUiBinding.Create(
+        stepNavigationRoot = new GameObject(
             "StepNavigation_Canvas",
             typeof(RectTransform),
             typeof(Canvas),
@@ -3013,7 +3378,7 @@ public class CircuitManager : MonoBehaviour
             RectTransform buttonRect = buttonObject.GetComponent<RectTransform>();
             SetTopLeftRect(buttonRect, buttonSize, buttonPosition);
 
-            Button button = buttonObject.EnsureUiComponent<Button>();
+            Button button = buttonObject.AddComponent<Button>();
             button.targetGraphic = buttonImage;
             button.transition = Selectable.Transition.ColorTint;
             button.onClick.AddListener(() => ShowStepFromNavigation(stepIndex));
@@ -3044,7 +3409,7 @@ public class CircuitManager : MonoBehaviour
                 new Vector2(12f, 0f));
             item.Title = title;
 
-            EventTrigger hoverTrigger = buttonObject.EnsureUiComponent<EventTrigger>();
+            EventTrigger hoverTrigger = buttonObject.AddComponent<EventTrigger>();
             EventTrigger.Entry pointerEnter = new EventTrigger.Entry
             {
                 eventID = EventTriggerType.PointerEnter
@@ -3076,7 +3441,7 @@ public class CircuitManager : MonoBehaviour
         if (guideReturnRoot != null)
             return;
 
-        guideReturnRoot = SceneUiBinding.Create(
+        guideReturnRoot = new GameObject(
             "GuideReturn_Canvas",
             typeof(RectTransform),
             typeof(Canvas),
@@ -3095,7 +3460,7 @@ public class CircuitManager : MonoBehaviour
         GameObject buttonObject = CreatePopupImage(
             guideReturnRoot.transform,
             "GuideReturnButton",
-            new Color(0.79f, 0.08f, 0.09f, 1f));
+            new Color32(202, 20, 23, 255));
         Image buttonImage = buttonObject.GetComponent<Image>();
         buttonImage.sprite = GetRoundedRectangleSprite();
         buttonImage.type = Image.Type.Sliced;
@@ -3105,35 +3470,78 @@ public class CircuitManager : MonoBehaviour
         buttonRect.anchorMin = new Vector2(0f, 1f);
         buttonRect.anchorMax = new Vector2(0f, 1f);
         buttonRect.pivot = new Vector2(0f, 1f);
-        buttonRect.anchoredPosition = new Vector2(52f, -992f);
-        buttonRect.sizeDelta = new Vector2(190f, 71f);
+        buttonRect.anchoredPosition = new Vector2(48f, -992f);
+        buttonRect.sizeDelta = new Vector2(184f, 72f);
+        Shadow buttonShadow = buttonObject.AddComponent<Shadow>();
+        buttonShadow.effectColor = new Color32(32, 20, 20, 30);
+        buttonShadow.effectDistance = new Vector2(0f, -4f);
+        buttonShadow.useGraphicAlpha = true;
 
-        Button button = buttonObject.EnsureUiComponent<Button>();
+        Button button = buttonObject.AddComponent<Button>();
         button.targetGraphic = buttonImage;
-        button.transition = Selectable.Transition.ColorTint;
+        button.transition = Selectable.Transition.None;
         button.onClick.AddListener(ReturnToGuidePage);
 
         ColorBlock colors = button.colors;
-        colors.normalColor = new Color(0.79f, 0.08f, 0.09f, 1f);
-        colors.highlightedColor = new Color(0.9f, 0.11f, 0.12f, 1f);
-        colors.pressedColor = new Color(0.66f, 0.05f, 0.06f, 1f);
+        colors.normalColor = new Color32(202, 20, 23, 255);
+        colors.highlightedColor = Color.white;
+        colors.pressedColor = new Color32(250, 246, 246, 255);
         colors.selectedColor = colors.normalColor;
         button.colors = colors;
 
         TextMeshProUGUI buttonText = CreatePopupText(
             buttonObject.transform,
             "Label",
-            "\u2190  Quay l\u1EA1i",
-            24f,
-            FontStyles.Bold,
+            "Quay l\u1EA1i",
+            27f,
+            FontStyles.Normal,
             Color.white,
             TextAlignmentOptions.Center);
-        buttonText.enableAutoSizing = true;
-        buttonText.fontSizeMin = 17f;
-        buttonText.fontSizeMax = 23f;
-        SetCenteredRect(buttonText.rectTransform, new Vector2(170f, 55f), Vector2.zero);
+        buttonText.textWrappingMode = TextWrappingModes.NoWrap;
+        buttonText.overflowMode = TextOverflowModes.Overflow;
+        SetCenteredRect(buttonText.rectTransform, new Vector2(130f, 72f), new Vector2(20f, 0f));
+
+        GameObject arrow = new GameObject("PillArrow", typeof(RectTransform));
+        arrow.transform.SetParent(buttonObject.transform, false);
+        RectTransform arrowRect = arrow.GetComponent<RectTransform>();
+        SetCenteredRect(arrowRect, new Vector2(40f, 40f), new Vector2(-66f, 0f));
+        arrowRect.localRotation = Quaternion.Euler(0f, 0f, 180f);
+        CreateGuideReturnArrowStroke(arrowRect, "Shaft", new Vector2(-2f, 0f), new Vector2(25f, 3f), 0f);
+        CreateGuideReturnArrowStroke(arrowRect, "UpperHead", new Vector2(6f, 5f), new Vector2(14f, 3f), -45f);
+        CreateGuideReturnArrowStroke(arrowRect, "LowerHead", new Vector2(6f, -5f), new Vector2(14f, 3f), 45f);
+
+        EventTrigger hover = buttonObject.AddComponent<EventTrigger>();
+        EventTrigger.Entry enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+        enter.callback.AddListener(_ => SetGuideReturnHover(buttonImage, buttonText, arrowRect, buttonShadow, true));
+        hover.triggers.Add(enter);
+        EventTrigger.Entry exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+        exit.callback.AddListener(_ => SetGuideReturnHover(buttonImage, buttonText, arrowRect, buttonShadow, false));
+        hover.triggers.Add(exit);
 
         UpdateGuideReturnButton();
+    }
+
+    private static void CreateGuideReturnArrowStroke(RectTransform parent, string name, Vector2 position, Vector2 size, float angle)
+    {
+        GameObject stroke = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        stroke.transform.SetParent(parent, false);
+        RectTransform rect = stroke.GetComponent<RectTransform>();
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
+        rect.localRotation = Quaternion.Euler(0f, 0f, angle);
+        Image image = stroke.GetComponent<Image>();
+        image.color = Color.white;
+        image.raycastTarget = false;
+    }
+
+    private static void SetGuideReturnHover(Image background, TextMeshProUGUI label, RectTransform arrow, Shadow shadow, bool hovered)
+    {
+        Color foreground = hovered ? new Color32(202, 20, 23, 255) : Color.white;
+        background.color = hovered ? Color.white : new Color32(202, 20, 23, 255);
+        label.color = foreground;
+        foreach (Image stroke in arrow.GetComponentsInChildren<Image>()) stroke.color = foreground;
+        shadow.enabled = !hovered;
     }
 
     private void UpdateGuideReturnButton()
@@ -3144,7 +3552,7 @@ public class CircuitManager : MonoBehaviour
         guideReturnRoot.SetActive(visibleStepIndex >= 0 && visibleStepIndex < HmiStepIndex);
     }
 
-    private void ReturnToGuidePage()
+    public void ReturnToGuidePage()
     {
         SaveProgressForGuideReturn();
         StartScreenController.OpenGuidePageOnStart = true;
@@ -3408,7 +3816,7 @@ public class CircuitManager : MonoBehaviour
 
     private static GameObject CreatePopupImage(Transform parent, string objectName, Color color)
     {
-        GameObject gameObject = SceneUiBinding.Create(
+        GameObject gameObject = new GameObject(
             objectName,
             typeof(RectTransform),
             typeof(CanvasRenderer),
@@ -3422,7 +3830,7 @@ public class CircuitManager : MonoBehaviour
 
     private static List<Graphic> CreateStepNavigationIcon(Transform parent, int stepIndex)
     {
-        GameObject iconRoot = SceneUiBinding.Create("Icon", typeof(RectTransform));
+        GameObject iconRoot = new GameObject("Icon", typeof(RectTransform));
         iconRoot.transform.SetParent(parent, false);
         SetCenteredRect(iconRoot.GetComponent<RectTransform>(), new Vector2(22f, 22f), new Vector2(-42f, 16f));
 
@@ -3483,7 +3891,7 @@ public class CircuitManager : MonoBehaviour
         Color color,
         TextAlignmentOptions alignment)
     {
-        GameObject gameObject = SceneUiBinding.Create(
+        GameObject gameObject = new GameObject(
             objectName,
             typeof(RectTransform),
             typeof(CanvasRenderer),
