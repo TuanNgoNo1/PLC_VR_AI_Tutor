@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" type="image/png" href="/tutor/assets/img/favicon.png?v=13">
-  <link rel="apple-touch-icon" href="/tutor/assets/img/favicon.png?v=13">
+  <link rel="icon" type="image/png" href="/tutor/assets/img/favicon.png?v=14">
+  <link rel="apple-touch-icon" href="/tutor/assets/img/favicon.png?v=14">
   <title>PLC AI Tutor · Bài 2: Thực hành điều khiển PLC</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
-  <link rel="stylesheet" href="/tutor/assets/tutor.css?v=13">
-  <link rel="stylesheet" href="/tutor/assets/course.css?v=13">
-  <script type="module" src="/tutor/assets/tutor.js?v=13"></script>
+  <link rel="stylesheet" href="/tutor/assets/tutor.css?v=14">
+  <link rel="stylesheet" href="/tutor/assets/course.css?v=14">
+  <script type="module" src="/tutor/assets/tutor.js?v=14"></script>
 </head>
 <body class="mode-learn">
   <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -32,10 +32,13 @@
     <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zm8 0v5h4M9 12h6m-6 4h6"/></symbol>
     <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.9 1.4-1.9-.5-1.2.3-2.1 1.5-2.1H17a4 4 0 0 0 4-4c0-5.5-4-10-9-10Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="14.5" cy="7" r="1"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6m-5 3h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3Z"/></symbol>
+    <symbol id="i-newchat" viewBox="0 0 24 24"><path d="M20 12.5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5.5"/><path d="m14.5 4.5 5 5M9 15l1-4 8.5-8.5a1.4 1.4 0 0 1 2 2L12 13l-3 2Z"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
   </svg>
   <header class="topbar">
     <div class="brand">
-      <span class="logo"><img src="assets/img/ptit.png?v=13" alt="PTIT"></span>
+      <span class="logo"><img src="assets/img/ptit.png?v=14" alt="PTIT"></span>
       <div><h1>PLC AI Tutor · Bài 2</h1><p>Thực hành điều khiển PLC · Đọc chương trình PLC và điều khiển servo qua GX Works2</p></div>
     </div>
     <div class="modes" role="group" aria-label="Chế độ làm việc">
@@ -73,10 +76,22 @@
         <header class="panel-head">
           <h2 id="chat-title"><svg class="icon"><use href="#i-robot"/></svg>AI Tutor</h2>
           <span id="chat-context" class="badge"></span>
+          <button id="toggle-sug" class="panel-toggle chat-tool" type="button" aria-pressed="false" aria-label="Câu hỏi gợi ý" title="Câu hỏi gợi ý"><svg class="icon"><use href="#i-bulb"/></svg></button>
+          <button id="new-chat" class="panel-toggle chat-tool" type="button" aria-label="Cuộc trò chuyện mới" title="Cuộc trò chuyện mới: xóa khung chat, AI quên các câu trước"><svg class="icon"><use href="#i-newchat"/></svg></button>
           <button class="panel-toggle" type="button" data-expand="ai-panel" aria-label="Phóng to AI Tutor" title="Phóng to AI Tutor"><svg class="icon"><use href="#i-expand"/></svg></button>
         </header>
         <div class="scroll messages" id="chat-log" role="log" aria-label="Hội thoại">
-          <p id="chat-empty">Hỏi AI về bài đang học, hoặc bấm “Hỏi AI” trong bài tập để gửi kèm ngữ cảnh. Giáo trình vẫn học được đầy đủ khi không dùng AI.</p>
+          <div id="chat-empty" class="chat-empty">
+            <svg class="bot-art" viewBox="0 0 120 110" aria-hidden="true">
+              <path class="spark" d="M16 22l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5zM100 12l2 4.6 4.6 2-4.6 2-2 4.6-2-4.6-4.6-2 4.6-2z"/>
+              <rect x="10" y="48" width="9" height="22" rx="4.5"/><rect x="101" y="48" width="9" height="22" rx="4.5"/>
+              <path class="head" d="M34 30h52a14 14 0 0 1 14 14v30a14 14 0 0 1-14 14H74l-8 12-3-12H34a14 14 0 0 1-14-14V44a14 14 0 0 1 14-14Z"/>
+              <rect class="face" x="32" y="42" width="56" height="34" rx="10"/>
+              <circle class="eye" cx="48" cy="56" r="4.5"/><circle class="eye" cx="72" cy="56" r="4.5"/>
+              <path class="smile" d="M52 66q8 6 16 0"/>
+            </svg>
+            <p class="hello"><b>Xin chào, mình là AI Tutor Bài 2</b>Hỏi bất cứ điều gì về bài đang học. Bấm “Hỏi AI” trong bài tập để mình biết bạn đang làm câu nào.</p>
+          </div>
         </div>
         <form class="composer" id="chat-form">
           <div id="suggestions" class="suggestions" aria-label="Câu hỏi gợi ý"></div>
@@ -86,8 +101,15 @@
           <div class="chat-input">
             <button id="record" class="icon-button" type="button" aria-pressed="false" aria-label="Thu âm" title="Thu âm"><svg class="icon"><use href="#i-mic"/></svg></button>
             <label class="sr-only" for="question">Câu hỏi cho AI Tutor</label>
-            <textarea id="question" rows="2" maxlength="1000" placeholder="Nhập câu hỏi về bài đang học" required></textarea>
+            <textarea id="question" rows="1" maxlength="1000" placeholder="Nhập câu hỏi về bài đang học" required></textarea>
             <button id="send" class="primary icon-button" type="submit" aria-label="Gửi câu hỏi" title="Gửi câu hỏi"><svg class="icon"><use href="#i-send"/></svg></button>
+            <div id="recorder" class="recorder" hidden>
+              <span class="rec-dot" aria-hidden="true"></span>
+              <canvas id="wave" class="rec-wave" aria-hidden="true"></canvas>
+              <span id="rec-time" class="rec-time" role="timer" aria-label="Thời gian đã thu">0:00</span>
+              <button id="rec-cancel" class="icon-button rec-btn" type="button" aria-label="Hủy thu âm" title="Hủy (Esc)"><svg class="icon"><use href="#i-close"/></svg></button>
+              <button id="rec-ok" class="icon-button rec-btn ok" type="button" aria-label="Xong, gửi câu hỏi" title="Xong, gửi câu hỏi (Enter)"><svg class="icon"><use href="#i-check"/></svg></button>
+            </div>
           </div>
         </form>
       </section>
