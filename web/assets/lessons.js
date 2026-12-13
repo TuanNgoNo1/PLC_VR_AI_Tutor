@@ -70,3 +70,68 @@ export const lessons = [
     hint: "Em cần ghi những mốc encoder nào để đọc kết quả Test 2?"
   }
 ];
+
+// Terms come from F00. Registers and examples come from the lesson above and
+// the verified operations in docs/LADDER_STUDENT_MAPPING.md.
+export const terms = {
+  X: "Đầu vào của PLC",
+  Y: "Đầu ra của PLC",
+  M: "Bit nhớ bên trong PLC",
+  D: "Thanh ghi dùng để lưu số",
+  K: "Tiền tố của hằng số thập phân"
+};
+
+export const registerGroups = {
+  F00: [
+    ...Object.entries(terms),
+    ["M0 / M20", "Điều kiện / bit nhận kết quả trong rung minh họa"],
+    ["M1 / D110", "Ví dụ bit nội / thanh ghi"]
+  ],
+  P01: [
+    ["M2 / M8", "Yêu cầu chọn thuận / ngược"],
+    ["Y001", "Tín hiệu chọn chiều. ON thuận, OFF ngược."],
+    ["M9 / M10", "Cờ trạng thái chiều thuận / ngược"]
+  ],
+  P02: [
+    ["D146", "Tốc độ đặt, tính bằng RPM"],
+    ["D150–D151", "Kết quả nhân, xung mỗi phút"],
+    ["D128–D129", "Thương nguyên, xung mỗi giây"],
+    ["D100–D101", "Tần số lệnh sau khi chuyển bằng DMOV"],
+    ["K5000 / K60", "Xung mỗi vòng / giây mỗi phút"]
+  ],
+  P03: [
+    ["D112 / M4", "Số vòng đặt / nhánh theo vòng"],
+    ["D114 / M5", "Góc đặt / nhánh theo góc"],
+    ["D154 / D160", "Giá trị trước chia / thương sau chia"],
+    ["D104 / D110", "Tổng xung mục tiêu trước / sau khi chuyển"],
+    ["M6 / M7", "Bit chế độ giữ theo MAIN"],
+    ["K360", "Số độ trong một vòng"]
+  ],
+  P04: [
+    ["M1 / M11", "Yêu cầu chạy / điều kiện duy trì"],
+    ["M8029", "Cờ hoàn tất, ngắt điều kiện chạy"],
+    ["D100 / D110", "Tần số lệnh / tổng số xung"],
+    ["Y000 / Y001", "Đầu ra phát xung / tín hiệu chọn chiều"]
+  ],
+  T01: [
+    ["D100", "Tần số lệnh của pha đang làm"],
+    ["D110", "Số xung lệnh của pha đang làm"],
+    ["Y001", "Tín hiệu chiều. Xem phản hồi từng pha trong Unity."]
+  ]
+};
+
+// Presets are the numerical examples in P02, P03 and T01, not live PLC values.
+export const motionExamples = {
+  pulsesPerTurn: 5000, secondsPerMinute: 60, degreesPerTurn: 360,
+  rpm: [5, 10], turns: [1], angles: [90, 180],
+  test2Angle: 180, encoderTolerance: 5
+};
+
+export const editorNotes = {
+  F00: ["Đọc điều kiện và kết quả"],
+  P01: ["Nhánh chiều thuận", "Nhánh chiều ngược"],
+  P02: ["Đưa tần số lệnh tới D100", "Tính số xung mỗi phút", "Đổi sang số xung mỗi giây"],
+  P03: ["Đưa số xung lệnh tới D110", "Tính theo số vòng", "Chuẩn bị giá trị theo góc", "Đổi góc thành số xung", "Chọn kết quả của nhánh góc"],
+  P04: ["Điều kiện chạy và tự giữ", "Lệnh phát xung"],
+  T01: ["Mục tiêu Test 1", "Mục tiêu Test 2"]
+};
