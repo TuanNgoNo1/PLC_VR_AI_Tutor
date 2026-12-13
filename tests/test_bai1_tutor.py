@@ -61,3 +61,8 @@ def test_bai1_follow_up_retrieves_from_previous_question():
 
     assert chunks
     assert chunks[0].id == "SH-ENC-01"
+
+
+def test_bai1_prompt_lists_and_hides_code_names():
+    assert "mỗi ý một dòng" in BAI1_TUTOR
+    assert "ERR_RESET" in BAI1_TUTOR and "nhãn" in BAI1_TUTOR
