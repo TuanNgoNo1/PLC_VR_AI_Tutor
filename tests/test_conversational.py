@@ -68,3 +68,27 @@ def test_js_served_as_javascript():
     from server.main import app
     response = TestClient(app).get("/tutor/assets/tutor.js")
     assert response.headers["content-type"].startswith("text/javascript")
+
+
+def test_exercise_question_with_short_wording_is_not_reformat():
+    from server.retrieval import is_meta
+    q = ('Câu hỏi: "10 vòng/phút, mỗi vòng 5000 xung. Mỗi giây cần khoảng bao nhiêu xung?". '
+         'Em đã chọn "50.000". Vì sao chưa đúng? Giải thích ngắn gọn, đừng nói luôn đáp án.')
+    assert not is_meta(q)
+    assert is_meta("Viết lại dạng gạch đầu dòng")
+    assert is_meta("giải thích lại cho mình dễ hiểu hơn được không")
+
+
+def test_pronoun_follow_up_keeps_previous_instruction():
+    from pathlib import Path
+    from server.retrieval import build_indexes
+    from server.schemas import ChatRequest
+    index = build_indexes(Path("kb"))["bai2"]
+    request = ChatRequest(lesson_id="bai2", session_id="t", question="nó có mấy toán hạng?")
+    assert index.search(request, "", ["DPLSY là gì?"])[0].id == "B2-INS-004"
+
+
+def test_prompt_bans_invented_acronyms_and_label_lines():
+    from server.real_tutor import BAI2_TUTOR, clean_answer
+    assert "không tự giải nghĩa" in BAI2_TUTOR and "feedback" in BAI2_TUTOR
+    assert clean_answer("- Gạch đầu dòng:\n- Ý một\n- Ý hai") == "- Ý một\n- Ý hai"

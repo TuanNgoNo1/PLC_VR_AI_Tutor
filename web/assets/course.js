@@ -175,7 +175,7 @@ function predict(el, id, q, opts, after) {
     const ar = el.querySelector(".ask-row");
     ar.innerHTML = o.ok ? "" : `<button type="button" class="link-ask">Hỏi AI vì sao lựa chọn này chưa đúng</button>`;
     const b = ar.querySelector("button");
-    if (b) b.onclick = () => ask(`Câu hỏi: "${q}". Em đã chọn "${o.t}". Vì sao chưa đúng? Giải thích ngắn gọn, đừng nói luôn đáp án.`, id);
+    if (b) b.onclick = () => ask(`Câu hỏi: "${q}". Em đã chọn "${o.t}". Vì sao chưa đúng? Giải thích ngắn gọn, đừng nói luôn đáp án.`, id, {feedback: o.fb});
   };
   el.querySelectorAll(".opts button").forEach((b) => b.onclick = () => {
     const i = +b.dataset.i, o = opts[i];
