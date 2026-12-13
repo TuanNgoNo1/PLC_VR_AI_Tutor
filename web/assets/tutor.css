@@ -344,3 +344,9 @@ button { transition: background .15s var(--ease), border-color .15s var(--ease),
 @container chatlog (max-height: 260px) { .bot-art { width: 64px; height: 58px; } .chat-empty .hello { font-size: 12.5px; } .chat-empty { gap: .3rem; padding: .4rem; } }
 @container chatlog (max-height: 170px) { .bot-art { display: none; } }
 @container chatlog (max-height: 90px) { .chat-empty .hello { display: none; } }
+/* Màn hẹp: thanh trên được xuống dòng, không đè lên panel; ba thanh Lab không bị cắt */
+@media (max-width: 1100px) {
+  .topbar { height: auto; min-height: 62px; flex-wrap: wrap; row-gap: 8px; padding: 8px 12px; }
+  .workspace { height: auto; min-height: calc(100dvh - 62px); }
+  .mode-learn .lab-panel:not(.expanded) { flex: none; min-height: 44px; }
+}
