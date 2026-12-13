@@ -18,6 +18,7 @@ public sealed class SceneAuthoredWiringBoard : MonoBehaviour
     public List<Quaternion> wiringRotations = new List<Quaternion>();
 
     private readonly Dictionary<SocketPoint, TMPro.TextMeshProUGUI> socketLabels = new();
+    private readonly Dictionary<SocketPoint, UnityEngine.UI.Outline> socketLabelBorders = new();
 
     private void Start()
     {
@@ -35,6 +36,11 @@ public sealed class SceneAuthoredWiringBoard : MonoBehaviour
             var background = labelObject.AddComponent<UnityEngine.UI.Image>();
             background.color = Color.white;
             background.raycastTarget = false;
+            var border = labelObject.AddComponent<UnityEngine.UI.Outline>();
+            border.effectColor = new Color32(183, 26, 39, 255);
+            border.effectDistance = new Vector2(0.6f, -0.6f);
+            border.enabled = socket.IsClickSelected;
+            socketLabelBorders.Add(socket, border);
 
             var textObject = new GameObject("Text", typeof(RectTransform));
             textObject.transform.SetParent(rect, false);
@@ -85,6 +91,8 @@ public sealed class SceneAuthoredWiringBoard : MonoBehaviour
         foreach (var pair in socketLabels)
         {
             if (pair.Key == null || pair.Value == null) continue;
+            if (socketLabelBorders.TryGetValue(pair.Key, out var border) && border != null)
+                border.enabled = pair.Key.IsClickSelected;
             bool onRight = pair.Key.socketID == "+V0" || pair.Key.socketID == "+V1";
             bool nearCenter = pair.Key.socketID == "GND_5V" ||
                 pair.Key.socketID == "Pin13" || pair.Key.socketID == "Pin15";
@@ -95,10 +103,12 @@ public sealed class SceneAuthoredWiringBoard : MonoBehaviour
                 camera.transform.forward * 0.003f;
             label.rotation = camera.transform.rotation;
             // Keep physical text size independent of the board's parent scale.
+            // Enlarge the whole name panel only while this socket is selected.
+            float labelScale = 0.001f * (pair.Key.IsClickSelected ? 1.2f : 1f);
             var parentScale = label.parent.lossyScale;
-            label.localScale = new Vector3(0.001f / Mathf.Max(Mathf.Abs(parentScale.x), 0.0001f),
-                0.001f / Mathf.Max(Mathf.Abs(parentScale.y), 0.0001f),
-                0.001f / Mathf.Max(Mathf.Abs(parentScale.z), 0.0001f));
+            label.localScale = new Vector3(labelScale / Mathf.Max(Mathf.Abs(parentScale.x), 0.0001f),
+                labelScale / Mathf.Max(Mathf.Abs(parentScale.y), 0.0001f),
+                labelScale / Mathf.Max(Mathf.Abs(parentScale.z), 0.0001f));
         }
     }
 

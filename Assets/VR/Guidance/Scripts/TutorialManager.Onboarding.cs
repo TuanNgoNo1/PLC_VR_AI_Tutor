@@ -25,19 +25,47 @@ namespace PDTwin.Guidance
         Quaternion previousPopupRotation;
         bool tutorialRunning;
         Camera tutorialEye;
+        bool startScenePanelAnchored;
+        Vector3 startScenePanelPosition;
+        Quaternion startScenePanelRotation;
+        Vector3 startScenePanelScale;
+        const float IntroPageDuration = 7f;
+        float introPageRemaining = -1f;
 
-        void CenterIntroduction(float height = 0f)
+        bool IsTimedIntroStage(ControllerStage stage) => gameObject.scene.name == "StartScene" &&
+            (stage == ControllerStage.Welcome || stage == ControllerStage.Environment ||
+             stage == ControllerStage.ControllerIntroduction || stage == ControllerStage.Aim);
+
+        void CenterIntroduction(float height = 0f, bool keepLevel = false)
         {
             if (tutorialEye == null) return;
-            if (gameObject.scene.name == "StartScene") height -= 0.18f;
+            bool startScene = gameObject.scene.name == "StartScene";
+            if (startScene) height = Mathf.Clamp(height, 0f, 0.13f);
             popup.PlaceTooltip(null);
             displayed = null;
-            var facing = Quaternion.LookRotation(tutorialEye.transform.forward, Vector3.up);
-            // Use the same front-of-board clearance in both VR scenes.  This
-            // keeps the StartScene guide on the viewer's side of the model.
-            float distance = VRPanelClearance.Distance(tutorialEye, facing * Vector3.forward);
-            popup.transform.localScale = Vector3.one * (0.0012f * distance / 1.6f);
+            // Keep successive StartScene pages at the initial world-space anchor,
+            // even when the headset moves between button presses.
+            if (gameObject.scene.name == "StartScene" && startScenePanelAnchored)
+            {
+                popup.transform.localScale = startScenePanelScale;
+                popup.transform.SetPositionAndRotation(startScenePanelPosition + startScenePanelRotation * new Vector3(0, height, 0), startScenePanelRotation);
+                return;
+            }
+            var facing = startScene || keepLevel
+                ? Quaternion.Euler(0, tutorialEye.transform.eulerAngles.y, 0)
+                : Quaternion.LookRotation(tutorialEye.transform.forward, Vector3.up);
+            // Move the guide slightly farther out, retaining 10 cm before the board.
+            // Scale with distance plus 8% so the text also appears a little larger.
+            float distance = VRPanelClearance.Distance(tutorialEye, facing * Vector3.forward, 1.35f, 0.10f);
+            popup.transform.localScale = Vector3.one * (0.0012f * distance / 1.6f * 1.08f);
             popup.transform.SetPositionAndRotation(tutorialEye.transform.position + facing * new Vector3(0, height, distance), facing);
+            if (gameObject.scene.name == "StartScene")
+            {
+                startScenePanelPosition = tutorialEye.transform.position + facing * new Vector3(0, 0, distance);
+                startScenePanelRotation = facing;
+                startScenePanelScale = popup.transform.localScale;
+                startScenePanelAnchored = true;
+            }
         }
 
         public void BeginControllerTutorial(Transform rig, Camera eye)
@@ -63,6 +91,7 @@ namespace PDTwin.Guidance
                 return;
             }
             tutorialRunning = true;
+            startScenePanelAnchored = false;
             sessionOnboardingSeen = true;
             tutorialRig = rig;
             tutorialEye = eye;
@@ -112,14 +141,25 @@ namespace PDTwin.Guidance
         void LateUpdate()
         {
             if (tutorialRunning) SuspendPractice();
+            if (!tutorialRunning || Skipped || introPageRemaining < 0f || !IsTimedIntroStage(Stage) ||
+                popup == null || !popup.gameObject.activeInHierarchy || blockers.Count > 0 ||
+                !onboardingContent.TryGetValue(Stage, out var page) || introduction != page ||
+                displayed != page || displayedHover) return;
+            introPageRemaining -= Time.unscaledDeltaTime;
+            popup.SetCountdown(introPageRemaining);
+            if (introPageRemaining > 0f) return;
+            introPageRemaining = -1f;
+            if (Stage == ControllerStage.Aim) CompleteExercise(ControllerStage.Trigger);
+            else Complete();
         }
         void ShowControllerStage(ControllerStage stage)
         {
             Stage = stage;
+            introPageRemaining = IsTimedIntroStage(stage) ? IntroPageDuration : -1f;
             transitionFrame = Time.frameCount;
             bool exercise = stage == ControllerStage.Aim || stage == ControllerStage.Trigger || stage == ControllerStage.SecondController;
-            if (!exercise) CenterIntroduction();
-            else if (stage == ControllerStage.Aim)
+            if (!exercise || gameObject.scene.name == "StartScene") CenterIntroduction();
+            if (stage == ControllerStage.Aim)
             {
                 CenterIntroduction();
                 practiceTarget.transform.SetPositionAndRotation(tutorialEye.transform.position + popup.transform.rotation * new Vector3(0, -0.25f, 1.6f), popup.transform.rotation);
@@ -127,6 +167,7 @@ namespace PDTwin.Guidance
             practiceTarget.gameObject.SetActive(exercise);
             string label = stage == ControllerStage.Welcome ? "Bắt đầu hướng dẫn" : exercise ? null : "Tiếp tục";
             Introduce(onboardingContent[stage], AdvanceControllerTutorial, label);
+            popup.SetCountdown(introPageRemaining);
             if (exercise) LiftPopupAboveTarget();
         }
         // Raise the guide only as much as needed so its lower edge clears the trigger ring
@@ -155,7 +196,16 @@ namespace PDTwin.Guidance
             float ringTop = Vector3.Dot(ring - eye, up) + 0.15f + 0.009f;
             // Compare as view slopes so different depths line up as the user sees them.
             float wanted = (ringTop / ringDistance + 0.025f) * popupDistance;
-            if (bottom < wanted) popup.transform.position += up * (wanted - bottom);
+            if (bottom < wanted)
+            {
+                if (gameObject.scene.name == "StartScene")
+                {
+                    // Keep text at eye level; move the practice ring below its lower edge.
+                    float clearRingTop = (bottom / popupDistance - 0.025f) * ringDistance;
+                    practiceTarget.transform.position -= up * (ringTop - clearRingTop);
+                }
+                else popup.transform.position += up * (wanted - bottom);
+            }
         }
 
         void AdvanceControllerTutorial()
@@ -171,6 +221,8 @@ namespace PDTwin.Guidance
         void OnPracticeHover(HoverEnterEventArgs args)
         {
             if (Stage != ControllerStage.Aim || !handSources.ContainsKey(args.interactorObject)) return;
+            // StartScene advances this page after its full reading time.
+            if (IsTimedIntroStage(Stage)) return;
             CompleteExercise(ControllerStage.Trigger);
         }
         void OnPracticeSelect(SelectEnterEventArgs args)
@@ -194,7 +246,9 @@ namespace PDTwin.Guidance
             if (!tutorialRunning) return;
             CleanupWiringDemo();
             tutorialRunning = false;
+            introPageRemaining = -1f;
             Stage = finished ? ControllerStage.Completed : ControllerStage.Skipped;
+            if (popup != null) popup.SetCountdown(-1f);
             foreach (var entry in suspended) if (entry.Key != null) entry.Key.enabled = entry.Value;
             suspended.Clear();
             handSources.Clear();

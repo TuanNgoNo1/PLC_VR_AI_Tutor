@@ -42,6 +42,8 @@ namespace PDTwin.Guidance
             sessionOnboardingSeen = false;
         }
 
+        public static void RequestOnboardingReplay() => ResetGuidanceSession();
+
         public void ReplayOnboarding()
         {
             ResetGuidanceSession();
@@ -77,7 +79,7 @@ namespace PDTwin.Guidance
             deskBoard = FindDeskBoard();
             demoRoot = Instantiate(modelPrefab);
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(demoRoot, gameObject.scene);
-            CenterIntroduction(0.48f);
+            CenterIntroduction(gameObject.scene.name == "StartScene" ? 0.13f : 0.48f);
             var demoModel = demoRoot.transform.Find("3D_Thay_Tien_1");
             if (deskBoard != null && demoModel != null)
             {

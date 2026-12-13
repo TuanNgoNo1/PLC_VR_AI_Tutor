@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using TMPro;
@@ -1125,6 +1125,30 @@ public class CircuitManager : MonoBehaviour
         if (systemUnlocked)
             return;
 
+        var sockets = FindSocketsById();
+        var wires = new List<WireBody>();
+        foreach (GameObject root in stepRoots)
+        {
+            if (root == null) continue;
+            foreach (WireBody wire in GetStepWires(root))
+            {
+                if (wire == null || wire.plugA == null || wire.plugB == null ||
+                    string.IsNullOrEmpty(wire.correctSocketA) || string.IsNullOrEmpty(wire.correctSocketB) ||
+                    !sockets.ContainsKey(wire.correctSocketA) || !sockets.ContainsKey(wire.correctSocketB))
+                {
+                    Debug.LogWarning("[Circuit] Cheat cancelled: missing wire/socket references.");
+                    return;
+                }
+                wires.Add(wire);
+            }
+        }
+        if (wires.Count != totalWires || wires.Count == 0) return;
+        ClearSelectedSocket();
+        foreach (WireBody wire in wires)
+            ConnectWireToSockets(wire, sockets[wire.correctSocketA], sockets[wire.correctSocketB]);
+        RecalculateSocketOccupancy();
+        SaveWireConnections();
+
         pendingStepCompletion = false;
         popupVisible = false;
 
@@ -1136,21 +1160,7 @@ public class CircuitManager : MonoBehaviour
         highestUnlockedStepIndex = HmiStepIndex;
         completedWires = totalWires;
 
-        foreach (GameObject stepRoot in stepRoots)
-        {
-            if (stepRoot == null)
-                continue;
-
-            foreach (WireBody wire in GetStepWires(stepRoot))
-            {
-                if (wire == null)
-                    continue;
-
-                wire.isFullyConnected = true;
-                wire.isCorrect = true;
-            }
-        }
-
+        MultisensoryFeedback.PlayStepCompleted();
         ShowAllCompletedWires();
         UnlockSystem();
         UpdateStepNavigationBar();
@@ -1910,6 +1920,7 @@ public class CircuitManager : MonoBehaviour
 
     private void ShowStepCompletedPopup()
     {
+        MultisensoryFeedback.PlayStepCompleted();
         if (stepResultPopupRoot == null)
         {
             CompleteCurrentStep();
@@ -2826,7 +2837,9 @@ public class CircuitManager : MonoBehaviour
         if (resetStepButton != null)
         {
             RectTransform resetRect = resetStepButton.transform as RectTransform;
-            if (resetRect != null)
+            // VRWorkspaceLayout owns the position after reparenting the button.
+            if (resetRect != null && practicalWorkspaceRoot != null &&
+                resetRect.parent == practicalWorkspaceRoot.transform)
                 resetRect.anchoredPosition = new Vector2(showPrevious ? 282f : 52f, -710f);
             resetStepButton.interactable = !popupVisible && !systemUnlocked &&
                 visibleStepIndex == currentStepIndex && currentStepIndex < stepRoots.Count;
@@ -3147,6 +3160,9 @@ public class CircuitManager : MonoBehaviour
     private void ReturnToGuidePage()
     {
         SaveProgressForGuideReturn();
+        var scorer = FindFirstObjectByType<PDTwin.Point.Bai1PointController>();
+        if (scorer != null) scorer.SaveProgressForGuideReturn();
+        PDTwin.Guidance.TutorialManager.RequestOnboardingReplay();
         StartScreenController.OpenGuidePageOnStart = true;
         StartScreenController.ContinuePracticeFromGuide = false;
         SceneManager.LoadScene(StartSceneName);

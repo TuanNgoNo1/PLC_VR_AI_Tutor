@@ -94,7 +94,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PDTwin.AITutor.AITutorVoiceClient
   panel: {fileID: 4371265604652643854}
-  baseUrl: http://127.0.0.1:8000
+  baseUrl: https://plc-ai-tutor.tailaad0eb.ts.net
   requestTimeoutSeconds: 45
 --- !u!1001 &2066181869739625277
 PrefabInstance:

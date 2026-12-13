@@ -46,6 +46,7 @@ namespace PDTwin.Point
                                 + (positionPassed ? PositionScore : 0f);
         }
 
+        [Serializable]
         private sealed class TestRecord
         {
             public TestState state = TestState.Idle;
@@ -369,6 +370,37 @@ namespace PDTwin.Point
         private bool submittedLocally;
         private string infrastructureMessage = string.Empty;
 
+        private static string[] savedTests;
+        private static int savedCurrentTest, savedReviewedTest;
+        private static bool savedSubmitted;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetSavedProgress() => savedTests = null;
+
+        public void SaveProgressForGuideReturn()
+        {
+            savedTests = new[] { JsonUtility.ToJson(tests[0]), JsonUtility.ToJson(tests[1]) };
+            savedCurrentTest = currentTest;
+            savedReviewedTest = reviewedTest;
+            savedSubmitted = submittedLocally;
+        }
+
+        private void RestoreSavedProgress()
+        {
+            if (savedTests == null) return;
+            for (int i = 0; i < tests.Length; i++)
+            {
+                JsonUtility.FromJsonOverwrite(savedTests[i], tests[i]);
+                // An interrupted measurement must restart with fresh telemetry, without losing an attempt.
+                if (tests[i].state == TestState.Collecting) tests[i].state = TestState.Idle;
+            }
+            currentTest = savedCurrentTest;
+            reviewedTest = savedReviewedTest;
+            submittedLocally = savedSubmitted;
+            savedTests = null;
+            RecalculateScore();
+        }
+
         private IEnumerator Start()
         {
             panel = PointRuntimePanel.Create("BÀI THỰC HÀNH 1 • CHI TIẾT ĐIỂM");
@@ -384,8 +416,11 @@ namespace PDTwin.Point
                 if (circuitManager == null)
                     yield return null;
             }
+            // Let scene Start callbacks restore wiring before restoring scoring results.
+            yield return null;
             BindPlcIfAvailable();
             RefreshWiring(true);
+            RestoreSavedProgress();
             RefreshPanel();
             if (circuitManager == null)
             {

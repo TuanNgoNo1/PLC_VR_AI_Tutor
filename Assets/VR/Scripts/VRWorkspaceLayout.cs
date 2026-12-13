@@ -16,7 +16,7 @@ public sealed class VRWorkspaceLayout : MonoBehaviour
     readonly Vector3[] corners = new Vector3[4];
     GameObject root;
     RectTransform left, right, tutor, heading, navigation, guide, reset, back, overlay, drawer;
-    TextMeshProUGUI hmiHelp, tutorTitle, testTitle;
+    TextMeshProUGUI hmiHelp, tutorTitle, testTitle, testToggleLabel;
     Transform model;
     Renderer[] modelMeshes;
     Renderer display;
@@ -51,7 +51,7 @@ public sealed class VRWorkspaceLayout : MonoBehaviour
         tutor.sizeDelta = new Vector2(570, expanded ? 64 : 520);
         aiTutor?.Fit(tutor.sizeDelta);
         tutorTitle.text = expanded ? "AI Tutor (VR)   +" : "AI Tutor (VR)   −";
-        testTitle.text = expanded ? "Kiểm tra – Chấm test   −" : "Kiểm tra – Chấm test   +";
+        testToggleLabel.text = expanded ? "^  Thu gọn" : "v  Mở rộng";
         Box(overlay, 0, 440, 570, 790);
         Box(drawer, 0, 0, 570, 790);
 
@@ -152,6 +152,7 @@ public sealed class VRWorkspaceLayout : MonoBehaviour
         heading = Panel("VRHeading", 1500, 180);
         Header(left, "Bảng nối dây – Hướng dẫn", null);
         testTitle = Header(right, "Kiểm tra – Chấm test", () => points.SetDetailsExpanded(!points.DetailsExpanded));
+        StyleTestToggle();
         tutorTitle = Header(tutor, "AI Tutor (VR)", () => points.SetDetailsExpanded(!points.DetailsExpanded));
         Header(heading, "Bài thực hành 1 – Đấu nối mạch điều khiển động cơ Servo", null);
         // AI Tutor fills the reserved panel and brings its own header/toggle.
@@ -323,6 +324,39 @@ public sealed class VRWorkspaceLayout : MonoBehaviour
         var label = Text("Title", go.transform, title, 27, Color.white);
         Box(label.rectTransform, 20, 0, parent.sizeDelta.x - 40, 60); label.alignment = TextAlignmentOptions.MidlineLeft;
         return label;
+    }
+    void StyleTestToggle()
+    {
+        var header = testTitle.transform.parent;
+        Box(testTitle.rectTransform, 20, 0, 330, 60);
+        testTitle.fontSize = 25;
+        testTitle.enableWordWrapping = false;
+        testTitle.enableAutoSizing = true;
+        testTitle.fontSizeMin = 22;
+        testTitle.fontSizeMax = 25;
+        var cue = new GameObject("ExpandCollapseCue", typeof(RectTransform), typeof(UnityEngine.UI.Image), typeof(UnityEngine.UI.Outline));
+        cue.transform.SetParent(header, false);
+        Box((RectTransform)cue.transform, 370, 8, 180, 44);
+        var background = cue.GetComponent<UnityEngine.UI.Image>();
+        background.color = Color.white;
+        background.raycastTarget = false;
+        var border = cue.GetComponent<UnityEngine.UI.Outline>();
+        border.effectColor = new Color32(110, 14, 24, 255);
+        border.effectDistance = new Vector2(1, -1);
+        testToggleLabel = Text("ActionLabel", cue.transform, "v  Mở rộng", 24, Red);
+        Box(testToggleLabel.rectTransform, 4, 0, 172, 44);
+        testToggleLabel.alignment = TextAlignmentOptions.Center;
+        testToggleLabel.enableWordWrapping = false;
+        var button = header.GetComponent<UnityEngine.UI.Button>();
+        button.targetGraphic = background;
+        button.transition = UnityEngine.UI.Selectable.Transition.ColorTint;
+        var colors = button.colors;
+        colors.normalColor = Color.white;
+        colors.highlightedColor = new Color32(255, 229, 171, 255);
+        colors.selectedColor = Color.white;
+        colors.pressedColor = new Color32(244, 193, 99, 255);
+        colors.fadeDuration = 0.08f;
+        button.colors = colors;
     }
     TextMeshProUGUI Text(string name, Transform parent, string value, float size, Color color)
     {

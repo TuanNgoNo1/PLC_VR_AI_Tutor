@@ -21,6 +21,7 @@ public sealed class MultisensoryFeedback : MonoBehaviour
     AudioClip selectClip;
     AudioClip correctClip;
     AudioClip incorrectClip;
+    AudioClip stepCompletedClip;
     AudioClip musicClip;
     float nextHoverAt;
     float nextScanAt;
@@ -82,8 +83,8 @@ public sealed class MultisensoryFeedback : MonoBehaviour
 
     void CreateAudioSources()
     {
-        uiSource = CreateSource("UI Feedback", 0.22f);
-        resultSource = CreateSource("Connection Feedback", 0.34f);
+        uiSource = CreateSource("UI Feedback", 0.45f);
+        resultSource = CreateSource("Connection Feedback", 0.68f);
         musicSource = CreateSource("Background Music", 0.055f);
         musicSource.loop = true;
 
@@ -91,7 +92,8 @@ public sealed class MultisensoryFeedback : MonoBehaviour
         clickClip = CreateTone("UiClick", 520f, 0.075f, 0.14f);
         selectClip = CreateTone("WireSelected", 380f, 0.08f, 0.16f);
         correctClip = CreateChord("ConnectionCorrect", new[] { 523.25f, 659.25f, 783.99f }, 0.36f, 0.20f);
-        incorrectClip = CreateTone("ConnectionIncorrect", 155f, 0.34f, 0.19f);
+        incorrectClip = CreateSequence("ConnectionIncorrect", new[] { 260f, 170f }, 0.18f, 0.28f);
+        stepCompletedClip = CreateSequence("StepCompleted", new[] { 523.25f, 659.25f, 783.99f, 1046.5f }, 0.15f, 0.25f);
         musicClip = CreateAmbientLoop();
         musicSource.clip = musicClip;
     }
@@ -170,6 +172,25 @@ public sealed class MultisensoryFeedback : MonoBehaviour
             instance.resultSource.PlayOneShot(correct ? instance.correctClip : instance.incorrectClip);
         first?.FlashConnectionFeedback(correct);
         if (second != first) second?.FlashConnectionFeedback(correct);
+    }
+
+    public static void PlayStepCompleted()
+    {
+        if (instance != null) instance.resultSource.PlayOneShot(instance.stepCompletedClip);
+    }
+
+    static AudioClip CreateSequence(string clipName, float[] notes, float noteLength, float amplitude)
+    {
+        const int sampleRate = 44100;
+        int samplesPerNote = Mathf.RoundToInt(noteLength * sampleRate);
+        var samples = new float[samplesPerNote * notes.Length];
+        for (int n = 0; n < notes.Length; n++)
+            for (int i = 0; i < samplesPerNote; i++)
+                samples[n * samplesPerNote + i] = amplitude * Mathf.Sin(Mathf.PI * i / samplesPerNote)
+                    * Mathf.Sin(2f * Mathf.PI * notes[n] * i / sampleRate);
+        var clip = AudioClip.Create(clipName, samples.Length, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
     }
 
     static AudioClip CreateTone(string clipName, float frequency, float length, float amplitude)

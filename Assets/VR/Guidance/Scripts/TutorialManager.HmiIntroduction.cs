@@ -17,7 +17,8 @@ namespace PDTwin.Guidance
             wiringIntroductionActive = true;
             wiringIntroductionStep = -1;
             tutorialEye = popup.GetComponent<Canvas>().worldCamera;
-            CenterIntroduction();
+            // Keep the whole HMI introduction level, even if the user was looking down at a wire.
+            CenterIntroduction(keepLevel: true);
             RefreshWiringInputLock();
             ShowHmiIntroduction(0);
         }

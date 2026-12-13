@@ -2,6 +2,8 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
+using System.Collections.Generic;
 
 namespace PDTwin.Guidance
 {
@@ -10,6 +12,8 @@ namespace PDTwin.Guidance
         public TutorialManager manager;
         public GuidanceContent content;
         public bool blockSelection;
+        public Collider directRayCollider;
+        readonly HashSet<XRRayInteractor> directRays = new();
         public bool canProcess => blockSelection && isActiveAndEnabled;
         public bool Process(UnityEngine.XR.Interaction.Toolkit.Interactors.IXRSelectInteractor source, UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable target) => !blockSelection;
         XRBaseInteractable interactable;
@@ -43,12 +47,45 @@ namespace PDTwin.Guidance
             interactable.hoverEntered.AddListener(Enter);
             interactable.hoverExited.AddListener(Exit);
         }
-        void Enter(HoverEnterEventArgs args) => manager?.Enter(this, args.interactorObject);
-        void Exit(HoverExitEventArgs args) => manager?.Exit(this, args.interactorObject);
+        bool HitsBoard(XRRayInteractor ray)
+        {
+            if (ray == null || !ray.isActiveAndEnabled || directRayCollider == null) return false;
+            var origin = ray.rayOriginTransform != null ? ray.rayOriginTransform : ray.transform;
+            if (!directRayCollider.Raycast(new Ray(origin.position, origin.forward), out var hit, ray.maxRaycastDistance)) return false;
+            if (!ray.TryGetCurrent3DRaycastHit(out var nearest) || nearest.collider != directRayCollider) return false;
+            return !ray.TryGetCurrentUIRaycastResult(out var ui) || ui.distance >= hit.distance;
+        }
+        void Enter(HoverEnterEventArgs args)
+        {
+            if (directRayCollider != null)
+            {
+                if (args.interactorObject is XRRayInteractor ray)
+                {
+                    directRays.Add(ray);
+                    if (HitsBoard(ray)) manager?.Enter(this, ray);
+                }
+                return;
+            }
+            manager?.Enter(this, args.interactorObject);
+        }
+        void Exit(HoverExitEventArgs args)
+        {
+            if (args.interactorObject is XRRayInteractor ray) directRays.Remove(ray);
+            manager?.Exit(this, args.interactorObject);
+        }
+        void Update()
+        {
+            foreach (var ray in directRays)
+            {
+                if (HitsBoard(ray)) manager?.Enter(this, ray);
+                else manager?.Exit(this, ray);
+            }
+        }
         public void OnPointerEnter(PointerEventData data) => manager?.Enter(this, data.pointerId);
         public void OnPointerExit(PointerEventData data) => manager?.Exit(this, data.pointerId);
         void OnDisable()
         {
+            directRays.Clear();
             if (interactable != null)
             {
                 interactable.selectFilters.Remove(this);

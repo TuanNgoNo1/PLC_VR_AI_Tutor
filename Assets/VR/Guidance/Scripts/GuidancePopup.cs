@@ -13,6 +13,10 @@ namespace PDTwin.Guidance
         public Button advance;
         public Button skip;
         public CanvasGroup group;
+        public TextMeshProUGUI countdown;
+        int countdownSeconds = -1;
+        Vector4 titleMargin;
+        bool titleMarginCaptured;
         bool tooltip;
         Vector3 introductionPosition;
         Quaternion introductionRotation;
@@ -35,6 +39,23 @@ namespace PDTwin.Guidance
 
         const float HoverAnimationDuration = 0.14f;
         const float HoverDimAlpha = 0.18f;
+
+        public void SetCountdown(float remaining)
+        {
+            if (countdown == null) return;
+            if (!titleMarginCaptured) { titleMargin = title.margin; titleMarginCaptured = true; }
+            bool visible = remaining > 0f;
+            int seconds = visible ? Mathf.CeilToInt(remaining) : -1;
+            if (seconds != countdownSeconds)
+            {
+                countdownSeconds = seconds;
+                countdown.text = visible ? seconds + "s" : string.Empty;
+            }
+            if (countdown.gameObject.activeSelf == visible) return;
+            countdown.gameObject.SetActive(visible);
+            title.margin = titleMargin + (visible ? new Vector4(0, 0, 64, 0) : Vector4.zero);
+            UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)transform);
+        }
 
         void Update()
         {
@@ -69,7 +90,7 @@ namespace PDTwin.Guidance
             var popupCanvas = GetComponent<Canvas>();
             if (popupCanvas == null || popupCanvas.worldCamera == null) return;
             popupCanvas.overrideSorting = true;
-            popupCanvas.sortingOrder = 5260;
+            popupCanvas.sortingOrder = 5300;
 
             dimmerRoot = new GameObject("GuidanceHoverDimmer", typeof(RectTransform), typeof(Canvas), typeof(CanvasGroup));
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(dimmerRoot, gameObject.scene);
@@ -142,7 +163,11 @@ namespace PDTwin.Guidance
             {
                 if (tooltip)
                 {
-                    if (hidingHover) return;
+                    // Returning to a guide must cancel any outgoing tooltip animation.
+                    hoverAnimating = false;
+                    hidingHover = false;
+                    deactivateAfterHover = false;
+                    dimTarget = 0f;
                     transform.SetPositionAndRotation(introductionPosition, introductionRotation);
                     transform.localScale = introductionScale;
                     rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 560f);
@@ -189,6 +214,7 @@ namespace PDTwin.Guidance
 
         public void Show(GuidanceContent content, bool hover, string action, Action next, Action skipAction)
         {
+            SetCountdown(-1f);
             if (!hover)
             {
                 dimTarget = 0f;

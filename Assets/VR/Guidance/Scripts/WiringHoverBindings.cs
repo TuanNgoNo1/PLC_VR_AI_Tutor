@@ -41,17 +41,19 @@ namespace PDTwin.Guidance
                 {
                     if (item.name == "Board" && item.GetComponent<MeshFilter>() != null && item.GetComponent<GuidanceHoverTarget>() == null)
                     {
-                        var collider = item.GetComponent<Collider>();
+                        var collider = item.GetComponent<MeshCollider>();
                         if (collider == null)
                         {
                             var meshCollider = item.gameObject.AddComponent<MeshCollider>();
                             meshCollider.sharedMesh = item.GetComponent<MeshFilter>().sharedMesh;
                             components.Add(meshCollider);
+                            collider = meshCollider;
                         }
                         var xr = item.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRSimpleInteractable>();
                         if (xr == null) { xr = item.gameObject.AddComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRSimpleInteractable>(); components.Add(xr); }
                         Attach(item.gameObject, "DEVICE_BOARD");
                         item.GetComponent<GuidanceHoverTarget>().blockSelection = true;
+                        item.GetComponent<GuidanceHoverTarget>().directRayCollider = collider;
                     }
                     if (item.name == "StepResultPopup_Canvas" || item.name == "SubmitConfirmation" || item.name == "ModeTransitionBanner")
                     {

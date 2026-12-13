@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: AITutorVRConfig
   m_EditorClassIdentifier: Assembly-CSharp::AITutorVRConfig
   tutorPrefab: {fileID: 5258421228331824058, guid: ad62e5f3b3998554fa89572f3af0adbb, type: 3}
-  baseUrl: http://192.168.1.125:8000
+  baseUrl: https://plc-ai-tutor.tailaad0eb.ts.net

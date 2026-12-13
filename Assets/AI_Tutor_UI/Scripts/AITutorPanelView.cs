@@ -47,6 +47,8 @@ namespace PDTwin.AITutor
         private Text timer;
         private Button clearButton;
         private Text clearButtonLabel;
+        private GameObject historyOverlay;
+        private RectTransform historyContent;
         private GameObject welcomeRow;
         private Image headerImage;
         private Sprite roundedSprite;
@@ -388,7 +390,9 @@ namespace PDTwin.AITutor
 
             BuildChatbotWatermark();
             BuildClearButton();
+            BuildHistoryButton();
             BuildSampleQuestionsSection();
+            BuildHistoryOverlay();
 
             var mic = (RectTransform)microphone.transform;
             Place(mic, Vector2.zero, Vector2.right, new Vector2(15, 15), new Vector2(-15, 105));
@@ -650,6 +654,168 @@ namespace PDTwin.AITutor
             Place(clearButtonLabel.rectTransform, Vector2.zero, Vector2.one, new Vector2(10f, 0f), new Vector2(-10f, 0f));
 
             clearObject.GetComponent<ClearButtonVisual>().Configure(borderImage, fillImage, clearButtonLabel);
+        }
+
+        private void BuildHistoryButton()
+        {
+            var historyObject = new GameObject("History", typeof(RectTransform), typeof(Image), typeof(Button));
+            historyObject.transform.SetParent(body.transform, false);
+            var historyRect = historyObject.GetComponent<RectTransform>();
+            historyRect.anchorMin = historyRect.anchorMax = new Vector2(0f, 1f);
+            historyRect.pivot = new Vector2(0f, 1f);
+            historyRect.sizeDelta = new Vector2(184f, 32f);
+            historyRect.anchoredPosition = new Vector2(15f, -12f);
+
+            var image = historyObject.GetComponent<Image>();
+            ApplySubtleRounding(image);
+            image.color = Color.white;
+            var outline = historyObject.AddComponent<Outline>();
+            outline.effectColor = Red;
+            outline.effectDistance = new Vector2(1f, -1f);
+
+            var button = historyObject.GetComponent<Button>();
+            button.targetGraphic = image;
+            button.onClick.AddListener(OpenHistory);
+
+            var label = new GameObject("Label", typeof(RectTransform), typeof(Text)).GetComponent<Text>();
+            label.transform.SetParent(historyObject.transform, false);
+            label.font = statusLabel.font;
+            label.fontSize = 14;
+            label.fontStyle = FontStyle.Bold;
+            label.color = Red;
+            label.text = "Lịch sử trò chuyện";
+            label.alignment = TextAnchor.MiddleCenter;
+            label.raycastTarget = false;
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = 11;
+            label.resizeTextMaxSize = 14;
+            Place(label.rectTransform, Vector2.zero, Vector2.one, new Vector2(8f, 0f), new Vector2(-8f, 0f));
+        }
+
+        private void BuildHistoryOverlay()
+        {
+            historyOverlay = new GameObject("HistoryOverlay", typeof(RectTransform), typeof(Image));
+            historyOverlay.transform.SetParent(body.transform, false);
+            historyOverlay.transform.SetAsLastSibling();
+            Place((RectTransform)historyOverlay.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            historyOverlay.GetComponent<Image>().color = Color.white;
+
+            Text title = CreateHistoryText("Title", historyOverlay.transform, "Lịch sử trò chuyện", 20, FontStyle.Bold);
+            title.color = Red;
+            title.alignment = TextAnchor.MiddleLeft;
+            Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(18f, -48f), new Vector2(-72f, -12f));
+
+            var closeObject = new GameObject("Close", typeof(RectTransform), typeof(Image), typeof(Button));
+            closeObject.transform.SetParent(historyOverlay.transform, false);
+            var closeRect = closeObject.GetComponent<RectTransform>();
+            closeRect.anchorMin = closeRect.anchorMax = new Vector2(1f, 1f);
+            closeRect.pivot = new Vector2(1f, 1f);
+            closeRect.sizeDelta = new Vector2(42f, 36f);
+            closeRect.anchoredPosition = new Vector2(-12f, -10f);
+            closeObject.GetComponent<Image>().color = LightRed;
+            closeObject.GetComponent<Button>().onClick.AddListener(() => historyOverlay.SetActive(false));
+            Text closeLabel = CreateHistoryText("Label", closeObject.transform, "×", 24, FontStyle.Bold);
+            closeLabel.color = Red;
+            closeLabel.alignment = TextAnchor.MiddleCenter;
+            Place(closeLabel.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+            var viewportObject = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
+            viewportObject.transform.SetParent(historyOverlay.transform, false);
+            Place((RectTransform)viewportObject.transform, Vector2.zero, Vector2.one, new Vector2(14f, 12f), new Vector2(-14f, -58f));
+            viewportObject.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0f);
+
+            var contentObject = new GameObject("Content", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+            contentObject.transform.SetParent(viewportObject.transform, false);
+            historyContent = contentObject.GetComponent<RectTransform>();
+            historyContent.anchorMin = new Vector2(0f, 1f);
+            historyContent.anchorMax = new Vector2(1f, 1f);
+            historyContent.pivot = new Vector2(.5f, 1f);
+            historyContent.anchoredPosition = Vector2.zero;
+            historyContent.sizeDelta = Vector2.zero;
+            var layout = contentObject.GetComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(3, 3, 3, 3);
+            layout.spacing = 10f;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+            contentObject.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            var scrollObject = new GameObject("HistoryScroll", typeof(ScrollRect));
+            scrollObject.transform.SetParent(historyOverlay.transform, false);
+            scrollObject.transform.SetAsLastSibling();
+            scrollObject.transform.SetSiblingIndex(viewportObject.transform.GetSiblingIndex() + 1);
+            var scrollRect = scrollObject.GetComponent<ScrollRect>();
+            scrollRect.viewport = (RectTransform)viewportObject.transform;
+            scrollRect.content = historyContent;
+            scrollRect.horizontal = false;
+            scrollRect.vertical = true;
+            scrollRect.movementType = ScrollRect.MovementType.Clamped;
+            Place((RectTransform)scrollObject.transform, Vector2.zero, Vector2.one, new Vector2(14f, 12f), new Vector2(-14f, -58f));
+            viewportObject.transform.SetParent(scrollObject.transform, false);
+            Place((RectTransform)viewportObject.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+            historyOverlay.SetActive(false);
+        }
+
+        private void OpenHistory()
+        {
+            foreach (Transform child in historyContent)
+                Destroy(child.gameObject);
+
+            var turns = AITutorConversationStore.Load().turns;
+            int first = Mathf.Max(0, turns.Count - AITutorConversationStore.MaxSavedQuestions);
+            for (int index = turns.Count - 1; index >= first; index--)
+            {
+                var turn = turns[index];
+                if (turn == null || string.IsNullOrWhiteSpace(turn.question)) continue;
+                CreateHistoryCard(turn.question, turn.answer);
+            }
+
+            if (historyContent.childCount == 0)
+                CreateHistoryText("Empty", historyContent, "Chưa có câu hỏi nào được lưu.", 16, FontStyle.Normal);
+
+            historyOverlay.SetActive(true);
+            Canvas.ForceUpdateCanvases();
+            historyContent.anchoredPosition = Vector2.zero;
+        }
+
+        private void CreateHistoryCard(string question, string answer)
+        {
+            var card = new GameObject("Turn", typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+            card.transform.SetParent(historyContent, false);
+            card.GetComponent<Image>().color = LightGray;
+            var layout = card.GetComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(12, 12, 10, 10);
+            layout.spacing = 6f;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+            card.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            CreateHistoryText("Question", card.transform, "Bạn: " + question, 16, FontStyle.Bold);
+            CreateHistoryText("Answer", card.transform,
+                string.IsNullOrWhiteSpace(answer) ? "AI Tutor: Chưa có câu trả lời." : "AI Tutor: " + answer,
+                15, FontStyle.Normal);
+        }
+
+        private Text CreateHistoryText(string name, Transform parent, string value, int size, FontStyle style)
+        {
+            var label = new GameObject(name, typeof(RectTransform), typeof(Text), typeof(ContentSizeFitter)).GetComponent<Text>();
+            label.transform.SetParent(parent, false);
+            label.font = statusLabel.font;
+            label.fontSize = size;
+            label.fontStyle = style;
+            label.color = Ink;
+            label.text = value;
+            label.alignment = TextAnchor.UpperLeft;
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            label.verticalOverflow = VerticalWrapMode.Overflow;
+            label.supportRichText = false;
+            label.raycastTarget = false;
+            label.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            return label;
         }
 
         private void BuildChatbotWatermark()

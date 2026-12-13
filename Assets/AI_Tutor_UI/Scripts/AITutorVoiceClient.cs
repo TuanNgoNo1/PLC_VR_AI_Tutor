@@ -10,7 +10,7 @@ namespace PDTwin.AITutor
     public sealed class AITutorVoiceClient : MonoBehaviour
     {
         [SerializeField] private AITutorPanelView panel;
-        [SerializeField] private string baseUrl = "http://127.0.0.1:8000";
+        [SerializeField] private string baseUrl = "https://plc-ai-tutor.tailaad0eb.ts.net";
         [SerializeField] private int requestTimeoutSeconds = 45;
 
         private const int WavRate = 16000;
@@ -105,8 +105,6 @@ namespace PDTwin.AITutor
         public void ResetConversation()
         {
             CancelCurrentTurn();
-            sessionId = Guid.NewGuid().ToString("N");
-            AITutorConversationStore.Clear();
             if (panel != null)
             {
                 panel.ClearConversation();
@@ -267,8 +265,9 @@ namespace PDTwin.AITutor
             var form = new WWWForm();
             form.AddBinaryData("audio", wav, "question.wav", "audio/wav");
             string question;
-            using (var request = UnityWebRequest.Post(url + "/api/v1/transcribe", form))
+            using (var request = UnityWebRequest.Post(url + "/tutor-api/v1/transcribe", form))
             {
+                request.SetRequestHeader("X-Tutor-Request", "1");
                 activeRequest = request;
                 request.timeout = requestTimeoutSeconds;
                 yield return request.SendWebRequest();
@@ -299,11 +298,12 @@ namespace PDTwin.AITutor
             };
             var body = new ChatBody { session_id = sessionId, question = question, context = requestContext };
             string payload = JsonUtility.ToJson(body);
-            using (var request = new UnityWebRequest(url + "/api/v1/chat", UnityWebRequest.kHttpVerbPOST))
+            using (var request = new UnityWebRequest(url + "/tutor-api/v1/chat", UnityWebRequest.kHttpVerbPOST))
             {
                 request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(payload));
                 request.downloadHandler = new DownloadHandlerBuffer();
                 request.SetRequestHeader("Content-Type", "application/json");
+                request.SetRequestHeader("X-Tutor-Request", "1");
                 request.timeout = requestTimeoutSeconds;
                 activeRequest = request;
                 yield return request.SendWebRequest();

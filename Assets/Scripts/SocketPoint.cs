@@ -30,6 +30,8 @@ public class SocketPoint : MonoBehaviour
     private static Texture2D dashedFocusTexture;
     private static Sprite dashedFocusSprite;
 
+    public bool IsClickSelected => clickSelected;
+
     public bool AllowsMultipleConnections =>
         string.Equals(socketID, "5VDC", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(socketID, "GND_5V", StringComparison.OrdinalIgnoreCase);
