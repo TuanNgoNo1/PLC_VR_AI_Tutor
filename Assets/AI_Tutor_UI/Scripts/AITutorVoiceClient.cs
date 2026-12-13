@@ -45,7 +45,7 @@ namespace PDTwin.AITutor
             public string question;
             public ChatContext context;
         }
-        [Serializable] private sealed class Source { public string title; public string reference; }
+        [Serializable] private sealed class Source { public string id; public string title; public string reference; }
         [Serializable] private sealed class SceneAction { public string type; public string[] target_ids; }
         [Serializable] private sealed class ChatReply
         {
@@ -105,6 +105,8 @@ namespace PDTwin.AITutor
         public void ResetConversation()
         {
             CancelCurrentTurn();
+            // Phiên mới để backend không dùng các câu hỏi cũ làm ngữ cảnh; lịch sử đã lưu vẫn giữ để xem lại.
+            sessionId = Guid.NewGuid().ToString("N");
             if (panel != null)
             {
                 panel.ClearConversation();
@@ -324,6 +326,7 @@ namespace PDTwin.AITutor
                 foreach (var source in reply.sources ?? Array.Empty<Source>())
                 {
                     if (references.Length > 0) references.AppendLine();
+                    if (!string.IsNullOrWhiteSpace(source.id)) references.Append('[').Append(source.id).Append("] ");
                     references.Append(source.title);
                     if (!string.IsNullOrWhiteSpace(source.reference))
                         references.AppendLine().Append(source.reference);
