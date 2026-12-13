@@ -49,6 +49,10 @@ export async function recordMono(onLimit) {
     const muted = audio.createGain();
     muted.gain.value = 0;
     source.connect(node).connect(muted).connect(audio.destination);
+    // Bộ phân tích chỉ để vẽ sóng âm khi đang thu.
+    const analyser = audio.createAnalyser();
+    analyser.fftSize = 1024;
+    source.connect(analyser);
     const samples = new Float32Array(audio.sampleRate * MAX_SECONDS);
     let written = 0;
     let finish;
@@ -60,7 +64,7 @@ export async function recordMono(onLimit) {
       written += part.length;
     };
     const timeout = setTimeout(onLimit, MAX_SECONDS * 1000);
-    return async () => {
+    const stop = async () => {
       clearTimeout(timeout);
       node.port.postMessage("stop");
       let fallback;
@@ -72,6 +76,10 @@ export async function recordMono(onLimit) {
         await close();
       }
     };
+    stop.analyser = analyser;
+    // Hủy thu: bỏ âm thanh, không gửi.
+    stop.cancel = async () => { clearTimeout(timeout); node.port.postMessage("stop"); await close(); };
+    return stop;
   } catch (error) {
     await close();
     throw error;

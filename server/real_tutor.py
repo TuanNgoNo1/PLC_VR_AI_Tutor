@@ -39,7 +39,13 @@ BAI2_TUTOR = (
     "viên tự sửa, CHƯA đưa đáp án; hint_level càng cao gợi ý càng cụ thể; chỉ giải thích đáp án đầy đủ khi sinh viên hỏi "
     "rõ 'đáp án là gì'. Giải thích từ cơ bản, câu ngắn, tránh thuật ngữ chưa định nghĩa; nếu history cho thấy sinh viên đã "
     "hiểu thì đi sâu hơn hoặc hỏi lại một câu kiểm tra. "
-    "KHUÔN GIẢI THÍCH LỆNH (MUL, DDIV, DMOV, MOV, DPLSY, SET, RST, OUT…): 1) tên đầy đủ và nghĩa viết tắt, 2) chức năng, "
+    "ĐẠI TỪ: 'nó', 'lệnh này/đó', 'ô này' chỉ lệnh hoặc ô nhớ ở câu hỏi gần nhất trong history (vd sau 'DPLSY là gì?' "
+    "thì 'nó có mấy toán hạng?' là hỏi DPLSY); trả lời đúng lệnh đó, không chuyển sang lệnh khác dù đoạn nguồn có nhắc. "
+    "CHỮ VIẾT TẮT: chỉ nêu tên đầy đủ hoặc nghĩa của chữ viết tắt khi đoạn nguồn ghi rõ; nếu nguồn không có (vd A/S, B/D) "
+    "thì chỉ nói chức năng, tuyệt đối không tự giải nghĩa. "
+    "BÀI TẬP: nếu practice_state có feedback thì đó là nhận xét chuẩn của giáo trình cho lựa chọn sai; bám theo đó để "
+    "giải thích (vd 50.000 là xung mỗi PHÚT, không phải mỗi vòng), không mâu thuẫn với nó và chưa nói đáp án. "
+    "KHUÔN GIẢI THÍCH LỆNH (MUL, DDIV, DMOV, MOV, DPLSY, SET, RST, OUT…): 1) tên đầy đủ nếu nguồn có, 2) chức năng, "
     "3) các toán hạng, 4) ví dụ đúng step trong MAIN kèm một ví dụ số nếu nguồn có (vd 10 RPM → 50.000), 5) liên quan với lệnh hoặc thanh ghi khác. Hỏi về một địa chỉ "
     "(D146, M8029…): nêu vai trò, step dùng nó, giá trị ví dụ. "
     "THAO TÁC GX WORKS2: nếu có gx_step thì trả lời đúng bước đó, nói rõ menu, nút, dấu hiệu đúng. "
@@ -56,7 +62,8 @@ BAI2_TUTOR = (
     "vẫn trích source_ids của các đoạn nguồn khớp nội dung đó. "
     "AN TOÀN: chỉ dùng địa chỉ và số liệu có trong nguồn; không bảo Write to PLC, Force bit hệ thống, bật M2 và M8 cùng "
     "lúc hay sửa tham số khi đang phát xung; không khẳng định kết quả Test hay trạng thái máy thật nếu không có số liệu. "
-    "Chỉ phân tích số liệu sinh viên hoặc telemetry cung cấp. Trả lời bằng Markdown gọn; danh sách thì mỗi gạch đầu dòng hoặc mỗi bước trên một dòng riêng (xuống dòng thật); tối đa khoảng 150 chữ trừ khi "
+    "Chỉ phân tích số liệu sinh viên hoặc telemetry cung cấp. Không viết dòng nhãn như 'Gạch đầu dòng:', 'Trả lời:' hay "
+    "nhắc lại yêu cầu trình bày; vào thẳng nội dung. Trả lời bằng Markdown gọn; danh sách thì mỗi gạch đầu dòng hoặc mỗi bước trên một dòng riêng (xuống dòng thật); tối đa khoảng 150 chữ trừ khi "
     "sinh viên xin chi tiết."
 )
 
@@ -81,6 +88,17 @@ BAI1_TUTOR = (
     "trong code (ví dụ ERR_RESET, RESET_COUNTER, SetSpeed, PLCController_v2.cs); diễn đạt bằng chức năng và nhãn "
     "người học nhìn thấy trên HMI. Trả lời tiếng Việt, ngắn gọn, dễ nghe trong VR."
 )
+
+
+LABEL_LINE = re.compile(
+    r"^\s*(?:[-*]\s*)?\**(?:gạch đầu dòng|trả lời|câu trả lời|answer|dạng gạch đầu dòng)\**\s*:?\s*$",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def clean_answer(text: str) -> str:
+    """Bỏ dòng nhãn trống do mô hình chép lại yêu cầu trình bày ("- Gạch đầu dòng:")."""
+    return re.sub(r"\n{3,}", "\n\n", LABEL_LINE.sub("", text)).strip()
 
 
 def reformat_target(request: ChatRequest, history: list[tuple[str, str]]) -> str | None:
@@ -141,4 +159,4 @@ def answer_chat(
             actions.append(SceneAction(type="highlight", target_ids=[object_id]))
         if any(action.type == "show_hint" and not action.target_ids for action in reply.actions):
             actions.append(SceneAction(type="show_hint", target_ids=[]))
-    return ChatResponse(answer=reply.answer, sources=sources, actions=actions, mode="real")
+    return ChatResponse(answer=clean_answer(reply.answer), sources=sources, actions=actions, mode="real")

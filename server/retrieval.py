@@ -30,8 +30,21 @@ SPECIFIC = re.compile(r"^(?:[dmxyck]\d+|k\d+|h[0-9a-f]+|ddiv|div|dmov|mov|mul|dm
 DEICTIC = re.compile(r"(thiết bị|cái|bộ phận|linh kiện|nó)\s*(này|đó|kia)|^\s*(nó|cái này)\b")
 
 
+# Từ đệm trong câu xin trình bày lại; câu còn nhiều từ khác ngoài các từ này là câu hỏi có nội dung riêng
+# (ví dụ câu "Hỏi AI" của bài tập kèm "giải thích ngắn gọn") và không được coi là yêu cầu trình bày lại.
+META_FILLER = frozenset(
+    "hon lai di giup minh ban viet cau tra loi tren vua roi duoc khong ko nua theo kieu dang cach ra nhe nha "
+    "y o phan doan noi dung tat ca toan bo hay hoac".split()
+)
+# Câu nối tiếp trỏ vào lệnh hoặc ô nhớ vừa nói ("nó", "lệnh đó", "ô này").
+POINTER = re.compile(r"(^|\s)(nó|no)(\s|$|\?)|(lệnh|lenh|ô nhớ|o nho|thanh ghi|bit|địa chỉ|dia chi)\s*(này|nay|đó|do|kia|trên|tren)")
+
+
 def is_meta(question: str) -> bool:
-    return bool(META.search(question)) and not any(SPECIFIC.match(term) for term in tokens(question))
+    if not META.search(question) or any(SPECIFIC.match(term) for term in tokens(question)):
+        return False
+    rest = tokens(META.sub(" ", question.casefold()))
+    return sum(term not in META_FILLER for term in rest) <= 2
 
 
 def is_follow_up(question: str) -> bool:
@@ -127,6 +140,11 @@ class BM25:
                 for term in tokens(previous):
                     if term not in question_terms:
                         weights[term] = max(weights.get(term, 0), weight)
+            # "nó có mấy toán hạng?" sau câu về DPLSY: tên lệnh/ô nhớ của câu trước là chủ đề chính.
+            if POINTER.search(request.question.casefold()):
+                for term in tokens(anchors[-1]):
+                    if SPECIFIC.match(term):
+                        weights[term] = 3.0
         weights.update({term: 1 for term in sorted(question_terms)})
 
         scores = []
