@@ -69,3 +69,9 @@
 {"lesson_id": "bai1", "question": "Nêu chức năng từng nút trong bộ điều khiển ở bước bốn", "expected": "B1-HMI-03", "group": "hmi"}
 {"lesson_id": "bai1", "question": "Các nút trên màn hình HMI dùng để làm gì?", "expected": "B1-HMI-03", "group": "hmi"}
 {"lesson_id": "bai1", "question": "Nút cộng trừ cạnh ô tốc độ làm gì?", "expected": "B1-HMI-03", "group": "hmi"}
+{"lesson_id": "bai1", "question": "Ứng dụng PLC trong thực tế", "expected": "SH-PLC-02", "group": "thucte"}
+{"lesson_id": "bai1", "question": "HMI ngoài thực tế dùng để làm gì?", "expected": "SH-HMI-01", "group": "thucte"}
+{"lesson_id": "bai1", "question": "Aptomat trong tủ điện có tác dụng gì?", "expected": "SH-MCB-01", "group": "thucte"}
+{"lesson_id": "bai1", "question": "Mục tiêu của bài thực hành 1 là gì?", "expected": "B1-SLIDE-01", "group": "slide"}
+{"lesson_id": "bai1", "question": "Mô hình gồm những thành phần chính nào?", "expected": "B1-SLIDE-02", "group": "slide"}
+{"lesson_id": "bai1", "question": "Nguyên lý hoạt động của hệ servo vòng kín?", "expected": "B1-SLIDE-03", "group": "slide"}

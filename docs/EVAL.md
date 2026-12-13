@@ -4,7 +4,7 @@ Sinh tự động bởi `tools/eval_retrieval.py`, không gọi Gemini. Đo vi�
 
 | Bài | Số câu | Top-1 | Top-5 | Lẫn nguồn bài kia |
 | --- | --- | --- | --- | --- |
-| bai1 | 22 | 20/22 (91%) | 22/22 (100%) | 0 |
+| bai1 | 28 | 24/28 (86%) | 28/28 (100%) | 0 |
 | bai2 | 49 | 41/49 (84%) | 49/49 (100%) | 0 |
 
 | Bài | Câu hỏi | Kỳ vọng | Top-5 trả về | Top-1 | Top-5 | Lẫn |
@@ -30,25 +30,25 @@ Sinh tự động bởi `tools/eval_retrieval.py`, không gọi Gemini. Đo vi�
 | bai2 | PLC, driver, motor và encoder liên hệ với nhau thế nào? | B2-LAD-005 | B2-LAD-005, B2-LAD-006, B2-INS-003, B2-GX-004, B2-TEL-001 | ✓ | ✓ |  |
 | bai2 | Reset dữ liệu encoder khác với dừng động cơ thế nào? | B2-LAD-004 | B2-LAD-004, B2-TEL-003, B2-LAD-002, SH-ENC-001, B2-TEST-003 | ✓ | ✓ |  |
 | bai2 | Số vòng và góc hiển thị được tính từ đâu? | B2-TEL-002 | B2-TEL-002, B2-UNIT-002, B2-GX-002, B2-LAD-006, B2-MAP-001 | ✓ | ✓ |  |
-| bai1 | Servo driver nhận tín hiệu gì từ PLC? | B1-SERVO-001 | B1-SERVO-001, SH-PLC-01, SH-SERVO-01, SH-MOTOR-01, B1-PLC-IO | ✓ | ✓ |  |
-| bai1 | Thiết bị này dùng để làm gì? | SH-ENC-001 | SH-ENC-001, B1-WIRE-15, B1-PLC-IO, B1-TEST-04, B1-WIRE-03 | ✓ | ✓ |  |
-| bai1 | Encoder có chức năng gì? | SH-ENC-001 | SH-PLC-01, SH-MOTOR-01, B1-HMI-02, SH-ENC-01, SH-ENC-001 |  | ✓ |  |
-| bai1 | PLC và driver có vai trò gì khác nhau? | SH-PLC-01 | SH-PLC-01, B1-SERVO-001, SH-SERVO-01, B1-PLC-IO, SH-ENC-001 | ✓ | ✓ |  |
-| bai1 | Servo dùng Pulse/Direction để làm gì? | SH-SERVO-01 | SH-SERVO-01, B1-SERVO-001, SH-MOTOR-01, B1-WIRE-03, SH-PLC-01 | ✓ | ✓ |  |
-| bai1 | Encoder phản hồi gì và kênh A B có tác dụng gì? | SH-ENC-01 | SH-ENC-01, SH-ENC-001, B1-WIRE-15, B1-TEST-04, B1-SERVO-001 | ✓ | ✓ |  |
-| bai1 | Trong bài lab 1250 count là bao nhiêu độ? | SH-ENC-02 | SH-ENC-02, B1-TEST-01, B1-TEST-03, B1-HMI-02, B1-WIRE-03 | ✓ | ✓ |  |
+| bai1 | Servo driver nhận tín hiệu gì từ PLC? | B1-SERVO-001 | B1-SERVO-001, SH-SERVO-01, B1-SLIDE-03, SH-SERVO-02, SH-PLC-01 | ✓ | ✓ |  |
+| bai1 | Thiết bị này dùng để làm gì? | SH-ENC-001 | SH-ENC-001, B1-TEST-04, SH-ENC-03, SH-WIRING-01, B1-SLIDE-02 | ✓ | ✓ |  |
+| bai1 | Encoder có chức năng gì? | SH-ENC-001 | SH-ENC-001, SH-PLC-01, SH-MOTOR-01, B1-HMI-02, SH-MCB-01 | ✓ | ✓ |  |
+| bai1 | PLC và driver có vai trò gì khác nhau? | SH-PLC-01 | SH-PLC-01, SH-WIRING-01, B1-SERVO-001, SH-SERVO-01, B1-SLIDE-01 | ✓ | ✓ |  |
+| bai1 | Servo dùng Pulse/Direction để làm gì? | SH-SERVO-01 | SH-SERVO-01, SH-WIRING-01, SH-PLC-02, B1-SLIDE-03, B1-SLIDE-01 | ✓ | ✓ |  |
+| bai1 | Encoder phản hồi gì và kênh A B có tác dụng gì? | SH-ENC-01 | SH-ENC-01, SH-ENC-03, SH-ENC-001, B1-SLIDE-02, B1-WIRE-15 | ✓ | ✓ |  |
+| bai1 | Trong bài lab 1250 count là bao nhiêu độ? | SH-ENC-02 | SH-ENC-02, B1-TEST-01, B1-TEST-03, SH-HMI-01, B1-HMI-02 | ✓ | ✓ |  |
 | bai1 | Bài 1 gồm các bước thao tác nào? | B1-VR-01 | B1-VR-01, B1-WIRE-01, B1-WIRE-03, B1-HMI-02, B1-WIRE-15 | ✓ | ✓ |  |
-| bai1 | Lỡ chọn nhầm socket đầu thì hủy như thế nào? | B1-WIRE-01 | B1-WIRE-01, B1-WIRE-03, B1-WIRE-02, B1-TEST-04, B1-WIRE-15 | ✓ | ✓ |  |
+| bai1 | Lỡ chọn nhầm socket đầu thì hủy như thế nào? | B1-WIRE-01 | B1-WIRE-01, B1-WIRE-03, B1-SLIDE-04, B1-WIRE-02, B1-TEST-04 | ✓ | ✓ |  |
 | bai1 | Vì sao có dây hiển thị nhưng kết quả bước chưa đạt? | B1-WIRE-02 | B1-WIRE-02, B1-TEST-01, B1-WIRE-01, B1-WIRE-03, B1-TEST-02 | ✓ | ✓ |  |
-| bai1 | Tại sao bấm START trên HMI mà chưa chạy? | B1-HMI-01 | B1-HMI-01, B1-HMI-03, SH-ENC-001, B1-WIRE-03, B1-WIRE-02 | ✓ | ✓ |  |
-| bai1 | RST và reset dữ liệu HMI khác nhau gì? | B1-HMI-02 | B1-HMI-02, B1-HMI-03, SH-ENC-02, B1-TEST-03, SH-PLC-01 | ✓ | ✓ |  |
-| bai1 | Nên kiểm tra từ đâu khi hai test không đạt? | B1-TEST-01 | B1-TEST-01, B1-TEST-03, SH-MOTOR-01, B1-WIRE-01, B1-VR-01 | ✓ | ✓ |  |
-| bai1 | Thiết bị này dùng để làm gì? | SH-PLC-01 | B1-PLC-IO, B1-WIRE-15, SH-ENC-001, SH-PLC-01, B1-WIRE-03 |  | ✓ |  |
-| bai1 | Liệt kê 15 cặp dây cần nối | B1-WIRE-15 | B1-WIRE-15, B1-VR-01, B1-WIRE-02, B1-WIRE-01, B1-WIRE-03 | ✓ | ✓ |  |
-| bai1 | Encoder phản hồi gì và kênh A B có tác dụng gì? | SH-ENC-01 | SH-ENC-01, SH-ENC-001, B1-WIRE-15, B1-TEST-04, B1-SERVO-001 | ✓ | ✓ |  |
-| bai1 | Encoder phản hồi gì và kênh A B có tác dụng gì? → Thế còn chiều quay thì sao? | SH-ENC-01 | SH-ENC-01, SH-ENC-001, SH-MOTOR-01, B1-WIRE-15, B1-TEST-03 | ✓ | ✓ |  |
-| bai1 | Trong Bài 1, Test 1 và Test 2 đánh giá khác nhau thế nào? | B1-TEST-03 | B1-TEST-03, B1-WIRE-15, B1-VR-01, SH-ENC-02, B1-TEST-01 | ✓ | ✓ |  |
-| bai1 | Trong Bài 1, Test 1 và Test 2 đánh giá khác nhau thế nào? → Còn Test 2 kiểm tra gì? | B1-TEST-03 | B1-TEST-03, B1-TEST-01, B1-WIRE-15, B1-VR-01, B1-TEST-04 | ✓ | ✓ |  |
+| bai1 | Tại sao bấm START trên HMI mà chưa chạy? | B1-HMI-01 | B1-HMI-01, B1-WIRE-03, B1-HMI-03, SH-HMI-01, SH-ENC-001 | ✓ | ✓ |  |
+| bai1 | RST và reset dữ liệu HMI khác nhau gì? | B1-HMI-02 | B1-HMI-02, B1-HMI-03, SH-HMI-01, SH-WIRING-01, SH-ENC-02 | ✓ | ✓ |  |
+| bai1 | Nên kiểm tra từ đâu khi hai test không đạt? | B1-TEST-01 | B1-TEST-01, B1-TEST-03, SH-MOTOR-01, B1-VR-01, B1-WIRE-01 | ✓ | ✓ |  |
+| bai1 | Thiết bị này dùng để làm gì? | SH-PLC-01 | B1-SLIDE-02, SH-PLC-02, SH-HMI-01, SH-PLC-01, SH-WIRING-01 |  | ✓ |  |
+| bai1 | Liệt kê 15 cặp dây cần nối | B1-WIRE-15 | B1-SLIDE-02, B1-WIRE-15, B1-WIRE-02, B1-VR-01, B1-WIRE-01 |  | ✓ |  |
+| bai1 | Encoder phản hồi gì và kênh A B có tác dụng gì? | SH-ENC-01 | SH-ENC-01, SH-ENC-03, SH-ENC-001, B1-SLIDE-02, B1-WIRE-15 | ✓ | ✓ |  |
+| bai1 | Encoder phản hồi gì và kênh A B có tác dụng gì? → Thế còn chiều quay thì sao? | SH-ENC-01 | SH-ENC-01, SH-ENC-03, SH-ENC-001, B1-SLIDE-02, SH-MOTOR-01 | ✓ | ✓ |  |
+| bai1 | Trong Bài 1, Test 1 và Test 2 đánh giá khác nhau thế nào? | B1-TEST-03 | B1-TEST-03, B1-WIRE-15, B1-SLIDE-01, B1-VR-01, B1-TEST-01 | ✓ | ✓ |  |
+| bai1 | Trong Bài 1, Test 1 và Test 2 đánh giá khác nhau thế nào? → Còn Test 2 kiểm tra gì? | B1-TEST-03 | B1-TEST-03, B1-SLIDE-01, B1-TEST-01, B1-VR-01, B1-WIRE-15 | ✓ | ✓ |  |
 | bai2 | Nút SET tốc độ trên HMI Bài 1 ghi vào ô nhớ nào? | B2-HMI-001 | B2-HMI-001, B2-GX-006, B2-AUX-001, B2-MAP-001, B2-INS-005 | ✓ | ✓ |  |
 | bai2 | Bấm START ở Bài 1 thì PLC bật bit gì? | B2-HMI-001 | B2-HMI-001, B2-TEST-003, B2-GX-004, B2-GX-006, B2-GX-005 | ✓ | ✓ |  |
 | bai2 | Lệnh MUL D146 K5000 D150 nghĩa là gì? | B2-INS-001 | B2-INS-001, B2-UNIT-001, B2-DBG-001, B2-LAD-006, B2-INS-002 | ✓ | ✓ |  |
@@ -76,18 +76,24 @@ Sinh tự động bởi `tools/eval_retrieval.py`, không gọi Gemini. Đo vi�
 | bai2 | Cột A/S và B/D bên phải lệnh trong bản in nghĩa là gì? | B2-MAP-001 | B2-MAP-001, B2-TEST-002, B2-GX-002, B2-LAD-002, B2-LAD-006 | ✓ | ✓ |  |
 | bai2 | Làm sao tìm nhanh rung có D146 trong GX Works2? | B2-MAP-001 | B2-MAP-001, B2-GX-002, B2-GX-004, B2-TEST-003, B2-HMI-001 | ✓ | ✓ |  |
 | bai2 | Y003 và M14 dùng để làm gì? | B2-AUX-001 | B2-AUX-001, B2-HMI-001, B2-GX-002, B2-LAD-004, B2-MAP-001 | ✓ | ✓ |  |
-| bai2 | D124 và D230 trong khối encoder là gì? | B2-AUX-001 | B2-AUX-001, B2-MAP-001, B2-TEST-001, SH-ENC-001, B2-LAD-005 | ✓ | ✓ |  |
-| bai1 | Nêu chức năng từng nút trong bộ điều khiển ở bước bốn | B1-HMI-03 | B1-HMI-03, B1-HMI-02, SH-PLC-01, SH-MOTOR-01, B1-SERVO-001 | ✓ | ✓ |  |
-| bai1 | Các nút trên màn hình HMI dùng để làm gì? | B1-HMI-03 | B1-HMI-03, B1-HMI-02, B1-VR-01, B1-TEST-04, B1-WIRE-02 | ✓ | ✓ |  |
-| bai1 | Nút cộng trừ cạnh ô tốc độ làm gì? | B1-HMI-03 | B1-HMI-03, SH-SERVO-01, SH-MOTOR-01, B1-HMI-02, B1-WIRE-03 | ✓ | ✓ |  |
+| bai2 | D124 và D230 trong khối encoder là gì? | B2-AUX-001 | B2-AUX-001, B2-MAP-001, SH-ENC-001, B2-TEST-001, B2-LAD-005 | ✓ | ✓ |  |
+| bai1 | Nêu chức năng từng nút trong bộ điều khiển ở bước bốn | B1-HMI-03 | B1-HMI-03, B1-HMI-02, SH-PLC-01, SH-MOTOR-02, SH-MCB-01 | ✓ | ✓ |  |
+| bai1 | Các nút trên màn hình HMI dùng để làm gì? | B1-HMI-03 | B1-HMI-03, SH-HMI-01, B1-HMI-02, B1-SLIDE-03, B1-SLIDE-02 | ✓ | ✓ |  |
+| bai1 | Nút cộng trừ cạnh ô tốc độ làm gì? | B1-HMI-03 | B1-HMI-03, SH-HMI-01, SH-SERVO-01, B1-HMI-02, SH-MOTOR-01 | ✓ | ✓ |  |
+| bai1 | Ứng dụng PLC trong thực tế | SH-PLC-02 | SH-HMI-01, B1-SLIDE-03, SH-SERVO-02, SH-PLC-02, SH-MOTOR-02 |  | ✓ |  |
+| bai1 | HMI ngoài thực tế dùng để làm gì? | SH-HMI-01 | SH-WIRING-01, B1-SLIDE-03, SH-HMI-01, B1-VR-01, B1-SLIDE-02 |  | ✓ |  |
+| bai1 | Aptomat trong tủ điện có tác dụng gì? | SH-MCB-01 | SH-MCB-01, SH-PLC-02, B1-HMI-02, B1-SLIDE-02, SH-HMI-01 | ✓ | ✓ |  |
+| bai1 | Mục tiêu của bài thực hành 1 là gì? | B1-SLIDE-01 | B1-SLIDE-01, B1-VR-01, B1-HMI-01, B1-TEST-01, B1-TEST-03 | ✓ | ✓ |  |
+| bai1 | Mô hình gồm những thành phần chính nào? | B1-SLIDE-02 | B1-SLIDE-02, SH-MOTOR-02, B1-SLIDE-03, SH-SERVO-02, SH-ENC-001 | ✓ | ✓ |  |
+| bai1 | Nguyên lý hoạt động của hệ servo vòng kín? | B1-SLIDE-03 | B1-SLIDE-03, B1-SLIDE-01, SH-SERVO-02, B1-SERVO-001, SH-ENC-03 | ✓ | ✓ |  |
 
 ## Câu hỏi nối tiếp: có và không dùng lịch sử hội thoại
 
-Top-1 khi chỉ dùng câu hiện tại: 5/9. Top-1 khi mượn từ khóa câu trước: 8/9.
+Top-1 khi chỉ dùng câu hiện tại: 4/9. Top-1 khi mượn từ khóa câu trước: 8/9.
 
 | Hội thoại | Kỳ vọng | Hạng khi không có lịch sử | Hạng khi có lịch sử |
 | --- | --- | --- | --- |
-| Encoder phản hồi gì và kênh A B có tác dụng gì? → Thế còn chiều quay thì sao? | SH-ENC-01 | 1 | 1 |
+| Encoder phản hồi gì và kênh A B có tác dụng gì? → Thế còn chiều quay thì sao? | SH-ENC-01 | 2 | 1 |
 | Trong Bài 1, Test 1 và Test 2 đánh giá khác nhau thế nào? → Còn Test 2 kiểm tra gì? | B1-TEST-03 | 1 | 1 |
 | Lệnh DPLSY trong MAIN là gì? → nó có mấy toán hạng? | B2-INS-004 | 4 | 2 |
 | Modify Value dùng để làm gì? → bấm ở đâu để mở? | B2-GX-006 | 3 | 1 |
