@@ -27,6 +27,9 @@ PRACTICE_KEYS = ("module_title", "exercise_id", "gx_step", "gx_where")
 SPECIFIC = re.compile(r"^(?:[dmxyck]\d+|k\d+|h[0-9a-f]+|ddiv|div|dmov|mov|mul|dmul|dplsy|plsy|set|rst|out|com\d)$")
 
 
+DEICTIC = re.compile(r"(thiết bị|cái|bộ phận|linh kiện|nó)\s*(này|đó|kia)|^\s*(nó|cái này)\b")
+
+
 def is_meta(question: str) -> bool:
     return bool(META.search(question)) and not any(SPECIFIC.match(term) for term in tokens(question))
 
@@ -107,6 +110,10 @@ class BM25:
         elif extra_context:
             context_terms = set(tokens(extra_context)) - question_terms
         weights = {term: 0.35 for term in sorted(context_terms)}
+        # Câu hỏi chỉ trỏ vào thiết bị đang chọn ("thiết bị này", "cái này") thì nhãn thiết bị là chủ đề chính.
+        if extra_context and DEICTIC.search(request.question.casefold()):
+            for term in set(tokens(extra_context)) - question_terms:
+                weights[term] = 3.0
         # Conversational retrieval: câu nối tiếp mượn từ khóa của 1–2 câu hỏi trước (câu gần hơn nặng hơn).
         # Câu nối tiếp đã nêu địa chỉ hoặc tên lệnh riêng ("còn DDIV thì sao?") thì tự đủ để truy xuất;
         # lịch sử vẫn được gửi cho Gemini để hiểu ý.

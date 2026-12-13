@@ -93,3 +93,11 @@ def test_rate_limit_reads_env(monkeypatch):
     codes = [client.post("/tutor-api/v1/chat", json=body, headers=headers).status_code for _ in range(3)]
     assert codes == [200, 200, 429]
     access._requests.clear()
+
+
+def test_deictic_question_follows_selected_device():
+    index = build_indexes(ROOT / "kb")["bai1"]
+    request = ChatRequest(lesson_id="bai1", session_id="t", question="Thiết bị này dùng để làm gì?",
+                          context={"object_id": "PC3"})
+    ids = [chunk.id for chunk in index.search(request, "PLC Mitsubishi FX3U")]
+    assert {"SH-PLC-01", "SH-PLC-02"} & set(ids[:4])
