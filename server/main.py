@@ -274,9 +274,10 @@ async def tutor_health() -> HealthResponse:
 
 @tutor_api.get("/v1/lab-access")
 async def lab_access() -> JSONResponse:
-    # Scheduled UI switch only; external resource permissions still apply.
+    # Phòng thực hành luôn mở trên máy chủ lab; chỉ khóa khi đặt LAB_OPEN=0.
+    # Bản công khai (server/preview.py) vẫn luôn khóa.
     return JSONResponse(
-        {"authorized": os.getenv("LAB_OPEN") == "1"},
+        {"authorized": os.getenv("LAB_OPEN", "1").strip() != "0"},
         headers={"Cache-Control": "no-store"},
     )
 
