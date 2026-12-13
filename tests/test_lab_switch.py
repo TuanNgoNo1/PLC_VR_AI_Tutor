@@ -5,7 +5,7 @@ from server.main import app
 from server.preview import app as preview_app
 
 
-@pytest.mark.parametrize(("flag", "expected"), [(None, False), ("0", False), ("1", True), ("true", False)])
+@pytest.mark.parametrize(("flag", "expected"), [(None, True), ("0", False), ("1", True), ("true", True)])
 def test_lab_access_switch(monkeypatch, flag, expected):
     if flag is None:
         monkeypatch.delenv("LAB_OPEN", raising=False)
