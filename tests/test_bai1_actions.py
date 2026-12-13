@@ -101,3 +101,23 @@ def test_deictic_question_follows_selected_device():
                           context={"object_id": "PC3"})
     ids = [chunk.id for chunk in index.search(request, "PLC Mitsubishi FX3U")]
     assert {"SH-PLC-01", "SH-PLC-02"} & set(ids[:4])
+
+
+def test_selected_object_label_reaches_model():
+    from server.real_tutor import BAI1_TUTOR, answer_chat
+    from server.retrieval import Chunk
+    from server.schemas import ChatRequest
+    seen = {}
+
+    class Fake:
+        chat_model = "m"
+
+        def generate(self, model, system, parts, schema):
+            seen["payload"] = parts[0]["text"]
+            return schema(answer="PLC Mitsubishi FX3U điều khiển hệ thống.", source_ids=["SH-PLC-01"], actions=[])
+
+    chunk = Chunk(id="SH-PLC-01", title="PLC", reference="r", keywords="", text="PLC")
+    request = ChatRequest(lesson_id="bai1", session_id="s", question="Thiết bị này dùng để làm gì?", context={"object_id": "PC3"})
+    answer_chat(Fake(), request, [], [chunk], frozenset({"PC3"}), "PLC Mitsubishi FX3U")
+    assert '"selected_object_label": "PLC Mitsubishi FX3U"' in seen["payload"]
+    assert "selected_object_label" in BAI1_TUTOR

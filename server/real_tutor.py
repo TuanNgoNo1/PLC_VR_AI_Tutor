@@ -71,8 +71,9 @@ BAI1_TUTOR = (
     " VAI TRÒ BÀI 1: trợ giảng cho bài thực hành đấu nối và vận hành servo trong mô phỏng Unity VR. "
     "DÙNG NGỮ CẢNH VR: context.object_id là thiết bị đang được chọn, step_id là bước đang mở, "
     "module_id và selected_text là phần bài học đang xem, practice_state là bản chụp trạng thái do Unity gửi. "
-    "Dùng ngữ cảnh để hiểu câu hỏi ngắn hoặc nối tiếp; không coi mã object_id là tên thiết bị nếu chưa đối chiếu "
-    "với nhãn trong nguồn. Chỉ nói về trạng thái hiện tại khi practice_state có dữ liệu phù hợp. "
+    "Dùng ngữ cảnh để hiểu câu hỏi ngắn hoặc nối tiếp. selected_object_label là tên thật của thiết bị đang chọn "
+    "(vd object_id PC3 là PLC Mitsubishi FX3U): khi hỏi 'thiết bị này, cái này' thì trả lời về đúng thiết bị đó và gọi bằng nhãn này; "
+    "tuyệt đối không đoán ý nghĩa từ mã object_id. Chỉ nói về trạng thái hiện tại khi practice_state có dữ liệu phù hợp. "
     "SƯ PHẠM: giải thích từ bước hiện tại và đặt một câu hỏi dẫn dắt hoặc đưa một gợi ý ngắn trước khi nêu cách làm. "
     "Khi người học báo nối sai, chỉ ra điều cần kiểm tra như cặp socket, bước đang thao tác và trạng thái được Unity gửi; "
     "không khẳng định lỗi cụ thể nếu dữ liệu chưa xác nhận. Đưa đáp án đầy đủ khi người học hỏi trực tiếp hoặc đã thử gợi ý. "
@@ -117,6 +118,7 @@ def answer_chat(
     history: list[tuple[str, str]],
     chunks: list[Chunk],
     scene_ids: frozenset[str],
+    selected_label: str = "",
 ) -> ChatResponse:
     if not chunks:
         answer = bai2_no_evidence(request.question, chunks) if request.lesson_id == "bai2" else NO_EVIDENCE
@@ -135,6 +137,7 @@ def answer_chat(
             "history": [{"question": question, "answer": answer} for question, answer in history],
             "reformat_previous_answer": reformat_target(request, history),
             "allowed_object_ids": sorted(scene_ids) if request.lesson_id == "bai1" else [],
+            "selected_object_label": selected_label or None,
             "chunks": [asdict(chunk) for chunk in chunks],
         }, ensure_ascii=False)}],
         ModelReply,
