@@ -703,60 +703,56 @@ ${sec("Sắp xếp", "Trình tự Test 1", `<div id="g-ops" class="ex"></div><di
 
 
 /* ------------------------------------------------------------------ Thanh MAIN: bài này nằm ở đâu trong chương trình thật */
-// Khối theo số step của bản in MAIN (Project → Print, 12/4/2026). k: run, dir, spd, ang, off (không cần cho 2 Test).
-const MAP = [
-  [0, 17, "run", "Chạy", "Step 0–16: (M1 HOẶC M11) VÀ KHÔNG M8029 → DPLSY D100 D110 Y000, giữ M11."],
-  [17, 21, "run", "Xong", "Step 17–20: phát đủ xung (M8029) thì xóa cờ chế độ M6, M7."],
-  [21, 29, "dir", "Chiều", "Step 21–28: M2 → SET Y001 (thuận), M8 → RST Y001 (nghịch)."],
-  [29, 39, "spd", "D100", "Step 30: DMOV D128 D100, chép tần số tính được vào lệnh phát xung."],
-  [39, 41, "ang", "D110", "Step 39: DMOV D104 D110, chép số xung tính được vào lệnh phát xung."],
-  [41, 111, "off", "Encoder", "Step 41–110: đếm xung encoder (C251, C253), quy ra vòng và góc đo được. Không cần cho 2 Test."],
-  [111, 151, "ang", "Vòng/góc", "Step 111–150: M4 → MUL D112 K5000 D104; góc: MUL D114, DDIV K360; M5 → MOV D160 D104."],
-  [151, 171, "spd", "Tốc độ", "Step 151–170: MUL D146 K5000 D150; DDIV D150 K60 D128."],
-  [171, 248, "off", "Đo", "Step 171–247: lấy mẫu encoder, nút đặt lại M12–M16. Không cần cho 2 Test."],
-  [248, 251, "run", "Dừng", "Step 248: M17 (STOP) → SET M8029, dừng theo logic."],
-  [251, 341, "off", "RS485", "Step 251–340: gửi dữ liệu cho gateway và Unity. Không cần cho 2 Test."]
-];
-// Trang in chứa các step (ảnh lấy nguyên từ bản in, không vẽ lại).
+// Bài 2 chỉ cần 4 khối của MAIN, mỗi khối là một bài học (số = số thứ tự bài bên trái). Số step theo bản in MAIN (12/4/2026).
+const BLOCKS = {
+  dir: {n: 2, t: "Chiều quay", at: "step 21–28", pages: [7, 8], d: "M2 chọn chiều thuận, M8 chọn chiều ngược (bật/tắt Y001)."},
+  spd: {n: 3, t: "Tốc độ", at: "step 151–158, kết quả chép vào D100 ở step 30", pages: [11, 9], d: "Đổi tốc độ RPM thành số xung mỗi giây (Hz) cho lệnh phát xung."},
+  ang: {n: 4, t: "Số vòng và góc", at: "step 111–149, kết quả chép vào D110 ở step 39", pages: [10, 11, 9], d: "Đổi số vòng hoặc góc thành tổng số xung cần phát."},
+  run: {n: 5, t: "Chạy và dừng", at: "step 0–20 và step 248", pages: [7, 13], d: "M1 bắt đầu phát xung, M11 giữ cho chạy tiếp, đủ xung hoặc bấm M17 thì dừng."},
+  off: {n: 0, t: "Phần khác", at: "step 41–110, 171–247, 251–340", pages: [9, 12, 14], d: "Đếm encoder, các nút đặt lại và gửi dữ liệu cho Unity. Không cần học để làm hai Test."}
+};
+const ORDER = ["dir", "spd", "ang", "run", "off"];
 const PAGES = {7: "Step 0, 17, 21", 8: "Step 25", 9: "Step 29–96 (có step 30, 39)", 10: "Step 96–128", 11: "Step 143–158",
   12: "Step 171–216", 13: "Step 228–264 (có step 248)", 14: "Step 267–295", 15: "Step 301–340 (END)"};
-const PRANGE = {7: [0, 24], 8: [25, 28], 9: [29, 95], 10: [96, 142], 11: [143, 170], 12: [171, 227], 13: [228, 266], 14: [267, 300], 15: [301, 340]};
+// Mỗi bài học: khối đang học, câu giới thiệu ngắn, ô nhớ gợi ý để tìm trong GX Works2.
 const WHERE = {
-  H01: {k: ["run", "dir", "spd", "ang"], txt: "Cả chương trình MAIN có 341 step. Bài 2 chỉ cần 4 khối màu, phần xám không phải học.", pages: [7], find: "M1"},
-  P01: {k: ["dir"], txt: "Bài này nằm ở <b>step 21–28</b>.", pages: [7, 8], find: "M2"},
-  P02: {k: ["spd"], txt: "Bài này nằm ở <b>hai chỗ</b>: tính ở <b>step 151, 158</b>, rồi chép vào D100 ở <b>step 30</b>.", pages: [11, 9], find: "D146"},
-  P03: {k: ["ang"], txt: "Bài này nằm ở <b>step 111–149</b>, rồi chép vào D110 ở <b>step 39</b>.", pages: [10, 11, 9], find: "D112"},
-  P04: {k: ["run"], txt: "Bài này nằm ở <b>step 0–20</b> và nút dừng ở <b>step 248</b>.", pages: [7, 13], find: "M1"},
-  X06: {k: [], txt: "Bài này hướng dẫn mở đúng các step trên trong GX Works2.", pages: [7], find: "D146"},
-  G06: {k: ["run", "dir", "spd", "ang"], txt: "Hai Test dùng đúng 4 khối màu bạn đã học.", pages: [7], find: "D146"}
+  H01: {k: ["dir", "spd", "ang", "run"], txt: "Chương trình MAIN dài 341 step, nhưng Bài 2 chỉ cần <b>4 khối</b> dưới đây. Mỗi khối là một bài tiếp theo.", find: "M1"},
+  P01: {k: ["dir"], find: "M2"},
+  P02: {k: ["spd"], find: "D146"},
+  P03: {k: ["ang"], find: "D112"},
+  P04: {k: ["run"], find: "M1"},
+  X06: {k: ["dir", "spd", "ang", "run"], txt: "Bài này chỉ cách mở đúng 4 khối đã học ngay trong GX Works2.", find: "D146"},
+  G06: {k: ["dir", "spd", "ang", "run"], txt: "Hai Test dùng đủ <b>4 khối</b> bạn đã học, không cần phần khác.", find: "D146"}
 };
 const MIMG = (n) => `assets/img/main/p${n}.png?v=13`;
+const blockLine = (k) => { const B = BLOCKS[k]; return `<b>${B.t}</b> nằm ở <b>${B.at}</b> · trang in ${B.pages.join(", ")}. ${B.d}`; };
 function mainBar(id) {
-  const w = WHERE[id] || WHERE.H01;
-  return `<div class="mbar" id="mbar"><div class="mbar-top"><span class="mbar-t">Bài này trong MAIN</span><span class="mbar-x">${w.txt}</span></div>
-<div class="mstrip" role="group" aria-label="Chương trình MAIN chia theo khối, từ step 0 đến 340">${MAP.map(([a, b, k, t], i) => `<button type="button" class="mseg k-${k}${w.k.includes(k) ? " here" : ""}" style="flex:${t.length > 5 ? 4 : 3}" data-i="${i}" title="Step ${a}–${b - 1}: ${t}"><b>${t}</b><small>${t === "D100" ? 30 : a}</small></button>`).join("")}</div>
-<div class="mbar-bot"><span class="mbar-info" aria-live="polite">Xếp theo thứ tự step từ trái sang phải, số nhỏ là step bắt đầu. Bấm một khối để xem nó làm gì.</span><button type="button" class="btn ghost mopen" aria-expanded="false">Xem MAIN gốc</button></div>
+  const w = WHERE[id] || WHERE.H01, one = w.k.length === 1 ? w.k[0] : null;
+  const head = one ? `Bạn đang học ${blockLine(one)}` : w.txt;
+  return `<div class="mbar" id="mbar"><p class="mbar-x"><span class="mbar-pin" aria-hidden="true">📍</span><span class="mbar-info" aria-live="polite">${head}</span></p>
+<div class="mstrip" role="group" aria-label="Các khối của chương trình MAIN cần cho Bài 2">${ORDER.map((k) => { const B = BLOCKS[k]; return `<button type="button" class="mseg k-${k}${w.k.includes(k) ? " here" : ""}" data-k="${k}" title="${B.t}: ${B.at}">${B.n ? `<span class="mn">${B.n}</span>` : ""}${B.t}</button>`; }).join("")}
+<button type="button" class="mopen" aria-expanded="false">Xem MAIN gốc</button></div>
 <div class="mview" hidden></div></div>`;
 }
 function bindBar(root, id) {
   const w = WHERE[id] || WHERE.H01, bar = root.querySelector("#mbar"); if (!bar) return;
   const info = bar.querySelector(".mbar-info"), view = bar.querySelector(".mview"), btn = bar.querySelector(".mopen");
-  let page = w.pages[0];
+  let pages = BLOCKS[w.k[0]].pages, page = pages[0];
   const draw = () => {
     const all = Object.keys(PAGES).map(Number);
-    view.innerHTML = `<div class="mv-tabs">${w.pages.map((n) => `<button type="button" data-p="${n}" class="${n === page ? "on" : ""}">Trang ${n} · ${PAGES[n]}</button>`).join("")}
+    view.innerHTML = `<div class="mv-tabs">${pages.map((n) => `<button type="button" data-p="${n}" class="${n === page ? "on" : ""}">Trang ${n} · ${PAGES[n]}</button>`).join("")}
 <label class="mv-all">Trang khác <select>${all.map((n) => `<option value="${n}"${n === page ? " selected" : ""}>Trang ${n} · ${PAGES[n]}</option>`).join("")}</select></label></div>
 <a class="mv-img" href="${MIMG(page)}" target="_blank" rel="noopener" title="Mở ảnh lớn"><img src="${MIMG(page)}" alt="Bản in MAIN trang ${page}: ${PAGES[page]}" loading="lazy"></a>
-<p class="note"><b>Ảnh gốc từ GX Works2</b>, không vẽ lại. Bảng bên phải mỗi lệnh liệt kê ô nhớ đó còn xuất hiện ở step nào: <b>A/S</b> là nơi đọc, <b>B/D</b> là nơi ghi. Ví dụ D128 ghi ở 158, đọc ở 30.
-Trong GX Works2: <b>Find/Replace → Find Device</b>, gõ <span class="mono">${w.find}</span> để tới đúng rung.</p>`;
+<p class="note">Ảnh chụp nguyên bản in MAIN. Cột nhỏ bên phải mỗi lệnh cho biết ô nhớ đó còn dùng ở đâu: <b>A/S</b> là các step <b>đọc</b>, <b>B/D</b> là các step <b>ghi</b>.
+Muốn tới đúng chỗ trong GX Works2: <b>Find/Replace → Find Device</b>, gõ <span class="mono">${w.find}</span>.</p>`;
   };
-  bar.querySelector(".mstrip").onclick = (e) => {
-    const b = e.target.closest(".mseg"); if (!b) return; const [a, , , , d] = MAP[b.dataset.i];
+  bar.querySelector(".mstrip").addEventListener("click", (e) => {
+    const b = e.target.closest(".mseg"); if (!b) return; const k = b.dataset.k;
     bar.querySelectorAll(".mseg").forEach((x) => x.classList.toggle("sel", x === b));
-    info.textContent = d;
-    const pg = Object.keys(PRANGE).map(Number).find((n) => a >= PRANGE[n][0] && a <= PRANGE[n][1]);
-    if (pg && !view.hidden) { page = pg; draw(); }
-  };
+    info.innerHTML = blockLine(k);
+    pages = BLOCKS[k].pages; page = pages[0];
+    if (!view.hidden) draw();
+  });
   btn.onclick = () => { view.hidden = !view.hidden; btn.setAttribute("aria-expanded", String(!view.hidden)); btn.textContent = view.hidden ? "Xem MAIN gốc" : "Ẩn MAIN gốc"; if (!view.hidden) draw(); };
   view.addEventListener("click", (e) => { const b = e.target.closest("button[data-p]"); if (b) { page = +b.dataset.p; draw(); } });
   view.addEventListener("change", (e) => { if (e.target.tagName === "SELECT") { page = +e.target.value; draw(); } });
