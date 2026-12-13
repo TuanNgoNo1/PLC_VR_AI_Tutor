@@ -66,3 +66,6 @@
 {"lesson_id": "bai2", "question": "Làm sao tìm nhanh rung có D146 trong GX Works2?", "expected": "B2-MAP-001", "group": "map"}
 {"lesson_id": "bai2", "question": "Y003 và M14 dùng để làm gì?", "expected": "B2-AUX-001", "group": "map"}
 {"lesson_id": "bai2", "question": "D124 và D230 trong khối encoder là gì?", "expected": "B2-AUX-001", "group": "map"}
+{"lesson_id": "bai1", "question": "Nêu chức năng từng nút trong bộ điều khiển ở bước bốn", "expected": "B1-HMI-03", "group": "hmi"}
+{"lesson_id": "bai1", "question": "Các nút trên màn hình HMI dùng để làm gì?", "expected": "B1-HMI-03", "group": "hmi"}
+{"lesson_id": "bai1", "question": "Nút cộng trừ cạnh ô tốc độ làm gì?", "expected": "B1-HMI-03", "group": "hmi"}
