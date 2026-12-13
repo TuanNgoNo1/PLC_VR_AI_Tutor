@@ -278,3 +278,28 @@ details summary { cursor: pointer; margin: 6px 0; }
 .mv-img { display: block; border: 1px solid var(--line); border-radius: 8px; background: #fff; overflow: auto; max-height: 60vh; }
 .mv-img img { display: block; width: 100%; min-width: 640px; height: auto; }
 @container course (max-width: 520px) { .mbar .mopen { margin-left: 0; } }
+
+/* ================= v14: thẻ mở đầu và học theo từng phần ================= */
+.intro { border: 1px solid #f0d9dc; border-radius: 14px; padding: 12px 14px; margin: 6px 0 12px; background: linear-gradient(180deg, #fff7f8, #fff); }
+.intro-goal { display: flex; gap: 10px; align-items: flex-start; }
+.intro-goal > div { flex: 1; font-size: 15px; line-height: 1.5; }
+.intro-goal b, .intro-keep > b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--primary); margin-bottom: 2px; }
+.intro-ico { font-size: 20px; line-height: 1.2; }
+.intro-min { flex: none; font-size: 12.5px; color: var(--muted); background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+.intro-keep { margin: 10px 0 0 30px; }
+.intro-keep ul { margin: 2px 0 0; padding-left: 1.1rem; }
+.intro-keep li { margin: 2px 0; font-size: 14.5px; }
+.intro-like { margin: 10px 0 0 30px; padding: 7px 10px; border-radius: 10px; background: #FFF8E6; color: #5b4708; font-size: 14px; }
+.intro-steps { display: flex; align-items: center; gap: 5px; margin: 10px 0 0 30px; }
+.intro-steps span { width: 22px; height: 5px; border-radius: 3px; background: #ecdfe1; }
+.intro-steps span.on { background: var(--primary); }
+.intro-steps small { margin-left: 6px; color: var(--muted); font-size: 12.5px; }
+.intro-steps:empty { display: none; }
+.lart .later { display: none !important; }
+.nextbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 6px; padding: 12px 14px; border-radius: 12px; border: 1.5px dashed #ecc9cd; background: #fffafa; }
+.nextbar .nb-pos { color: var(--muted); font-size: 14px; margin-right: auto; }
+@container course (max-width: 520px) { .intro-keep, .intro-like, .intro-steps { margin-left: 0; } .intro-min { display: none; } }
+[data-theme=paper] .intro { background: #fffdf9; border-color: var(--line); }
+[data-theme=glass] .intro, [data-theme=glass] .nextbar { background: #ffffffbf; border-color: #ffffffe6; }
+.intro .mbar { margin: 12px 0 0 30px; padding: 10px 0 0; border: 0; border-top: 1px solid #f0e1e3; border-radius: 0; background: none; }
+@container course (max-width: 520px) { .intro .mbar { margin-left: 0; } }

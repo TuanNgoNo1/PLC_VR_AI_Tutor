@@ -728,7 +728,7 @@ const MIMG = (n) => `assets/img/main/p${n}.png?v=13`;
 const blockLine = (k) => { const B = BLOCKS[k]; return `<b>${B.t}</b> nằm ở <b>${B.at}</b> · trang in ${B.pages.join(", ")}. ${B.d}`; };
 function mainBar(id) {
   const w = WHERE[id] || WHERE.H01, one = w.k.length === 1 ? w.k[0] : null;
-  const head = one ? `Bạn đang học ${blockLine(one)}` : w.txt;
+  const head = one ? `Trong chương trình MAIN, bài này nằm ở <b>${BLOCKS[one].at}</b> · trang in ${BLOCKS[one].pages.join(", ")}. Bấm khối khác để xem nó ở đâu.` : w.txt;
   return `<div class="mbar" id="mbar"><p class="mbar-x"><span class="mbar-pin" aria-hidden="true">📍</span><span class="mbar-info" aria-live="polite">${head}</span></p>
 <div class="mstrip" role="group" aria-label="Các khối của chương trình MAIN cần cho Bài 2">${ORDER.map((k) => { const B = BLOCKS[k]; return `<button type="button" class="mseg k-${k}${w.k.includes(k) ? " here" : ""}" data-k="${k}" title="${B.t}: ${B.at}">${B.n ? `<span class="mn">${B.n}</span>` : ""}${B.t}</button>`; }).join("")}
 <button type="button" class="mopen" aria-expanded="false">Xem MAIN gốc</button></div>
@@ -758,6 +758,65 @@ Muốn tới đúng chỗ trong GX Works2: <b>Find/Replace → Find Device</b>, 
   view.addEventListener("change", (e) => { if (e.target.tagName === "SELECT") { page = +e.target.value; draw(); } });
 }
 
+/* ------------------------------------------------------------------ Thẻ mở đầu và học theo từng phần */
+// Mỗi bài: học xong làm được gì, thời gian, 2–3 ý cần nhớ và một hình ảnh đời thường.
+const INTRO = {
+  H01: {goal: "Biết mỗi nút HMI ở Bài 1 thực ra ghi vào ô nhớ nào, và đọc được một rung Ladder đơn giản.", min: 5,
+    keep: ["<b>M</b> là công tắc ON/OFF, <b>D</b> là ô chứa số, <b>K</b> là con số viết thẳng.", "Nối tiếp là <b>VÀ</b>, song song là <b>HOẶC</b>.", "Một lệnh đọc theo thứ tự: tên lệnh → nguồn → đích."],
+    like: "Ladder giống sơ đồ công tắc và bóng đèn: dòng điện đi qua được các công tắc thì đèn (lệnh) bên phải sáng."},
+  P01: {goal: "Biết PLC nhớ chiều quay bằng SET/RST Y001, và vì sao chọn chiều chưa làm động cơ quay.", min: 4,
+    keep: ["M2 → chiều thuận (SET Y001), M8 → chiều nghịch (RST Y001).", "SET giữ nguyên trạng thái, OUT tắt ngay khi rung ngắt.", "Y001 chỉ chọn chiều; phải có xung ở Y000 động cơ mới quay."],
+    like: "SET/RST giống công tắc bập bênh: bấm một lần là giữ nguyên. OUT giống chuông cửa: buông tay là tắt."},
+  P02: {goal: "Tự tính được D100 từ tốc độ: 10 RPM ra 833 xung mỗi giây.", min: 6,
+    keep: ["RPM × 5000 = xung mỗi <b>phút</b> (lệnh MUL).", "Xung mỗi phút ÷ 60 = xung mỗi <b>giây</b>, tức Hz (lệnh DDIV).", "Chia nguyên bỏ phần lẻ: 5 RPM ra 416, không phải 417."],
+    like: "Giống đổi km/giờ sang m/giây: tốc độ không đổi, chỉ đổi đơn vị để Driver hiểu."},
+  P03: {goal: "Đổi số vòng hoặc số độ thành tổng số xung cần phát (D110).", min: 5,
+    keep: ["1 vòng = 360° = 5000 xung.", "Theo vòng: nhân 5000. Theo góc: nhân 5000 rồi chia 360.", "M4 chọn chế độ số vòng, M5 chọn chế độ góc."],
+    like: "Giống đếm bước chân: một vòng sân là 5000 bước thì nửa vòng (180°) là 2500 bước."},
+  P04: {goal: "Hiểu vì sao chỉ một cú nhấn START mà động cơ chạy đủ số xung rồi tự dừng.", min: 5,
+    keep: ["DPLSY D100 D110 Y000: phát D110 xung, tốc độ D100, ra cổng Y000.", "M11 tự giữ để vẫn chạy sau khi nhả M1.", "Đủ xung thì M8029 bật và ngắt rung; M17 là nút dừng sớm."],
+    like: "M11 giống người giữ cửa: bạn bấm chuông (M1) một lần, cửa vẫn mở cho tới khi đủ người qua (M8029)."},
+  X06: {goal: "Tự mở dự án, kết nối PLC và giám sát MAIN trong GX Works2.", min: 10,
+    keep: ["Làm đúng thứ tự, mỗi bước có ảnh khoanh đỏ chỗ cần bấm.", "COM3 là cổng nối PLC; COM5 là đường dữ liệu cho Unity.", "Build phải báo Error 0 rồi mới Write to PLC."],
+    like: "Giống cài app lên điện thoại: mở dự án, kiểm tra lỗi, cắm cáp đúng cổng, rồi mới nạp."},
+  G06: {goal: "Tự chạy Test 1 và Test 2 trên trạm thật và được Unity chấm đạt.", min: 10,
+    keep: ["Bit M luôn bật ON rồi tắt OFF ngay.", "Đặt số và chọn chế độ trước, START (M1) sau cùng.", "Bấm bắt đầu chấm trên Unity khi động cơ đang đứng yên."],
+    like: "Giống nấu theo công thức: chuẩn bị đủ nguyên liệu (D146, D112…) rồi mới bật bếp (M1)."}
+};
+const introCard = (id, bar) => { const x = INTRO[id]; if (!x) return bar;
+  return `<div class="intro"><div class="intro-goal"><span class="intro-ico" aria-hidden="true">🎯</span><div><b>Học xong bạn sẽ</b>${x.goal}</div><span class="intro-min">⏱ ~${x.min} phút</span></div>
+<div class="intro-keep"><b>Cần nhớ</b><ul>${x.keep.map((k) => `<li>${k}</li>`).join("")}</ul></div>
+<p class="intro-like"><span aria-hidden="true">💡</span> ${x.like}</p>${bar}<div class="intro-steps" aria-label="Tiến độ trong bài"></div></div>`; };
+
+// Chia bài thành từng phần: hiện dần từng phần, có nút "Tiếp". Phần đã mở vẫn giữ để đọc lại.
+function stage(art, m) {
+  if (m.id === "X06") return;   // bài GX Works2 đã tự chia bước
+  const secs = [...art.children].filter((e) => e.matches("section.sec"));
+  if (secs.length < 2) return;
+  const parts = secs.map((sct) => { const grp = [sct]; let n = sct.nextElementSibling;
+    while (n && !n.matches("section.sec")) { grp.push(n); n = n.nextElementSibling; } return grp; });
+  const name = (g) => { const h = g[0].querySelector("h3"), l = g[0].querySelector(".lbl"); return (h && h.textContent) || (l && l.textContent) || "Phần tiếp"; };
+  P.rev = P.rev || {};
+  const finished = m.req.every((id) => P.done[id]);
+  let shown = finished ? parts.length : Math.min(parts.length, Math.max(1, P.rev[m.id] || 1));
+  const dots = art.querySelector(".intro-steps");
+  const bar = document.createElement("div"); bar.className = "nextbar";
+  const draw = () => {
+    parts.forEach((g, i) => g.forEach((e) => e.classList.toggle("later", i >= shown)));
+    if (dots) dots.innerHTML = parts.map((g, i) => `<span class="${i < shown ? "on" : ""}" title="${name(g)}"></span>`).join("") + `<small>Phần ${shown}/${parts.length}</small>`;
+    if (shown >= parts.length) { bar.remove(); return; }
+    bar.innerHTML = `<span class="nb-pos">Xong phần ${shown}/${parts.length}?</span><button type="button" class="btn pri nb-next">Tiếp: ${name(parts[shown])} →</button><button type="button" class="btn ghost nb-all">Hiện cả bài</button>`;
+    const last = parts[shown - 1]; last[last.length - 1].after(bar);
+  };
+  bar.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.classList.contains("nb-all")) shown = parts.length;
+    else { shown += 1; later(() => parts[shown - 1][0].scrollIntoView({behavior: "smooth", block: "start"}), 30); }
+    P.rev[m.id] = shown; saveP(); draw();
+  });
+  draw();
+}
+
 /* ------------------------------------------------------------------ Khung giáo trình */
 export const MODULES = [M_H01, M_P01, M_P02, M_P03, M_P04, M_X06, M_G06];
 let rootEl;
@@ -777,9 +836,10 @@ function open(id, keepScroll) {
   stopLoops(); sel = "";
   cur = MODULES.find((m) => m.id === id) || MODULES[0]; P.mod = cur.id; saveP();
   const i = MODULES.indexOf(cur), art = rootEl.querySelector("#lart");
-  art.innerHTML = `<h2><span class="num">${i + 1}</span>${cur.title}</h2>` + mainBar(cur.id) + cur.html();
+  art.innerHTML = `<h2><span class="num">${i + 1}</span>${cur.title}</h2>` + introCard(cur.id, mainBar(cur.id)) + cur.html();
   bindBar(art, cur.id);
   cur.bind(art);
+  stage(art, cur);
   rootEl.querySelector("#lprev").disabled = i === 0; rootEl.querySelector("#lnext").disabled = i === MODULES.length - 1;
   rootEl.querySelector("#lprev").textContent = i ? `← ${MODULES[i - 1].title}` : "← Bài trước";
   rootEl.querySelector("#lnext").textContent = i < MODULES.length - 1 ? `${MODULES[i + 1].title} →` : "Bài tiếp theo →";
