@@ -37,6 +37,18 @@ Nội dung:
 Reset lỗi và reset dữ liệu bộ đếm là hai chức năng khác nhau. Xác định chức năng theo vị trí và nhãn điều khiển trên HMI, vì có giao diện có nhiều nút RST. Làm lại bước đấu dây chỉ thay đổi kết nối của bước. Không suy ra trục đã về vị trí cơ khí ban đầu từ thao tác reset bộ đếm.
 Liên quan: object_id=hmi
 
+## B1-HMI-03 — Các nút trên bảng điều khiển HMI
+Nguồn: Assets/PLCController_v2.cs, CreateModernHmi, CreateCanvasHmiLegacy, SetTargetRotations, SetTargetAngle, SetSpeed, SpeedUp, SpeedDown, SetDirectionForward, SetDirectionReverse, TurnOn, TurnOff, ResetHmiInputsAndPlc, ResetHmiData.
+Trạng thái: verified
+Từ khóa: từng nút, các nút, nút nào làm gì, bảng điều khiển, bảng bộ điều khiển, bộ điều khiển ở bước 4, bộ điều khiển bước bốn, bảng cảm ứng, màn hình HMI, nút HMI, SET vòng, SET góc, SET tốc độ, nút cộng trừ, thuận ngược, START, STOP, RST, RESET DỮ LIỆU, RPM
+Nội dung:
+Bảng điều khiển là HMI của mô hình. Hai ô đặt vị trí dùng riêng cho mục tiêu số vòng và góc. Nút SET cạnh ô vòng hoặc góc lưu mục tiêu tương ứng và chọn chế độ đó. Ô tốc độ đặt RPM, SET lưu tốc độ, còn nút + và − tăng hoặc giảm tốc độ theo từng bước. Nút Thuận và Ngược chọn chiều quay. START chỉ gửi lệnh chạy khi đã SET mục tiêu số vòng hoặc góc hợp lệ. STOP gửi lệnh dừng.
+
+Nút RST ở thẻ Điều khiển gửi lệnh ERR_RESET và xóa các giá trị nhập HMI. Nút RESET DỮ LIỆU xóa số đếm, góc, số vòng và thông tin telemetry của phiên mô phỏng bằng RESET_COUNTER. Ở bố cục HMI cũ, nút RST trong thẻ trạng thái dùng RESET_COUNTER, còn RST ở thẻ Điều khiển dùng ERR_RESET. Cần dựa vào nhãn và vị trí nút để phân biệt.
+
+Các dòng Vị trí, Đã quay và Tốc độ RPM hiển thị dữ liệu phản hồi. Chỉ gọi đây là trạng thái hiện tại của PLC khi có telemetry mới từ Unity.
+Liên quan: object_id=hmi
+
 ## B1-TEST-01 — Chẩn đoán khi bài test không đạt
 Nguồn: Assets/Scripts/Point/Bai1PointController.cs, kiểm tra dây, dữ liệu và trạng thái lượt lấy mẫu (KB-0012, CLM-000115); Bao_cao_de_tai.docx, §2.4 và §2.6 (CLM-000192).
 Trạng thái: verified
