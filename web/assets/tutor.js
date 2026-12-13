@@ -1,7 +1,7 @@
 import {mountCourse} from "./course.js?v=14";
 import {setupLayout} from "./layout.js?v=14";
 import {recordMono} from "./voice.js?v=14";
-import {startLab, latestTelemetry} from "./lab.js?v=14";
+import {startLab, latestTelemetry} from "./lab.js?v=15";
 
 // ?staff=1 hiện trạng thái Lab và chế độ AI cho người quản trị; sinh viên không cần thấy.
 if (new URLSearchParams(location.search).has("staff")) document.body.classList.add("staff");

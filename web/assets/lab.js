@@ -77,13 +77,14 @@ function showLab(isLab) {
 export async function startLab() {
   const checkAccess = async () => {
     try {
-      const response = await fetch("/tutor-api/v1/lab-access", {cache: "no-store", signal: AbortSignal.timeout(4000)});
+      const response = await fetch("/tutor-api/v1/lab-access", {cache: "no-store", signal: AbortSignal.timeout(10000)});
       return response.ok && (await response.json()).authorized === true;
     } catch { return false; }
   };
-  if (!await checkAccess()) {
+  // Qua đường hầm HTTPS lần gọi đầu có thể chậm hoặc lỗi tạm: thử lại mỗi 5 giây thay vì khóa luôn.
+  while (!await checkAccess()) {
     find("lab-status").textContent = "Lab · đóng";
-    return;
+    await new Promise((resolve) => setTimeout(resolve, 5000));
   }
 
   find("lab-status").textContent = "Lab · mở";
