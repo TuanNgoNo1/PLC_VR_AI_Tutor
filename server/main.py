@@ -174,7 +174,7 @@ async def chat(
         try:
             result = await run_in_threadpool(
                 answer_chat, client, request, list(app.state.history.get(session, [])),
-                chunks, REAL_SCENE_OBJECT_IDS,
+                chunks, REAL_SCENE_OBJECT_IDS, label,
             )
         finally:
             logger.info(
