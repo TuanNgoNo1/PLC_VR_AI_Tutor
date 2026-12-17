@@ -1,0 +1,17 @@
+Câu hỏi	Mục nguồn kỳ vọng
+PLC và driver có vai trò gì khác nhau?	SH-PLC-01
+Servo dùng Pulse/Direction để làm gì?	SH-SERVO-01
+Encoder phản hồi gì và kênh A B có tác dụng gì?	SH-ENC-01
+Trong bài lab 1250 count là bao nhiêu độ?	SH-ENC-02
+Bài 1 gồm các bước thao tác nào?	B1-VR-01
+Lỡ chọn nhầm socket đầu thì hủy như thế nào?	B1-WIRE-01
+Vì sao có dây hiển thị nhưng kết quả bước chưa đạt?	B1-WIRE-02
+Tại sao bấm START trên HMI mà chưa chạy?	B1-HMI-01
+RST và reset dữ liệu HMI khác nhau gì?	B1-HMI-02
+Nên kiểm tra từ đâu khi hai test không đạt?	B1-TEST-01
+PLC FX3U dùng để làm gì trong tủ điện thực tế?	SH-PLC-02
+HMI GOT1000 dùng để làm gì khi vận hành máy?	SH-HMI-01
+Servo driver khác động cơ servo như thế nào?	SH-SERVO-02
+Encoder A/B đo chiều quay như thế nào?	SH-ENC-03
+Aptomat trong mô hình có vai trò gì?	SH-MCB-01
+Mạch điều khiển, phản hồi và động lực khác nhau ra sao?	SH-WIRING-01

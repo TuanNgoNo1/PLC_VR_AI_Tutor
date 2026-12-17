@@ -1,0 +1,15 @@
+﻿Bàn giao AI Tutor Bài 1 cho Đạt
+
+Gói cập nhật dành cho project Unity trên nhánh bai1-merge-dat-vr của
+TuanNgoNo1/PLC_VR_AI_Tutor, dựa trên e2ff231 và kèm lịch sử chat từ 7f0998c.
+
+1. Giải nén ZIP. Trong project VR, mở Assets > Import Package > Custom Package.
+2. Chọn AI-Tutor-VR.unitypackage, giữ chọn đủ 6 mục rồi bấm Import.
+3. Build lại và cài lên Quest. Cấp quyền mic nếu được hỏi. Thử một câu gõ
+   và giữ nút mic để hỏi một câu nói.
+
+Gói cập nhật sẵn prefab và Assets/VR/Resources/AITutorVRConfig.asset.
+Dùng workspace VR hiện tại, không kéo thêm prefab vào scene.
+Cả hai client dùng chung https://plc-ai-tutor.tailaad0eb.ts.net.
+Máy Đạt không cần nhập URL, API key hoặc chạy backend.
+Kiểm tra kết nối tại https://plc-ai-tutor.tailaad0eb.ts.net/tutor-api/health.

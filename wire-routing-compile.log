@@ -1,0 +1,38 @@
+[Licensing::Module] Trying to connect to existing licensing client channel...
+Built from '6000.3/staging' branch; Version is '6000.3.11f1 (3000ef702840) revision 3145967'; Using compiler version '194234433'; Build Type 'Release'
+OS: 'Windows 11  (10.0.26100) CoreSingleLanguage' Language: 'en' Physical Memory: 7528 MB
+BatchMode: 0, IsHumanControllingUs: 1, StartBugReporterOnCrash: 1, Is64bit: 1
+System  architecture: x64
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-ADMIN" at "2026-09-07T03:45:26.8093036Z"
+Process architecture: x64
+Date: 2026-09-07T03:45:26Z
+
+COMMAND LINE ARGUMENTS:
+D:\Download\Unity\6000.3.11f1\Editor\Unity.exe
+-quit
+-projectPath
+D:\Unity\Digital-Twin
+-logFile
+D:\Unity\Digital-Twin\wire-routing-compile.log
+Successfully changed project path to: D:\Unity\Digital-Twin
+[Licensing::Client] Code 10 while verifying Licensing Client signature (process Id: 17556, path: "D:/Unity/Unity Hub/UnityLicensingClient_V1/Unity.Licensing.Client.exe")
+[Licensing::Module] LicensingClient has failed validation; ignoring
+D:/Unity/Digital-Twin
+[Licensing::Client] Handshaking with LicensingClient:
+  Version:                 1.18.3+d7ffd15
+  Session Id:              326647c6a81544f19c8845a39eb1676c
+  Correlation Id:          578faf6338052a176b41278676d369ef
+  External correlation Id: 5607995115350499145
+  Machine Id:              xe+UKswv7bbEpucbFr2wbX4WoOo=
+[Licensing::Module] Successfully connected to LicensingClient on channel: "LicenseClient-ADMIN" (connect: 0.00s, validation: 0.01s, handshake: 0.05s)
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-ADMIN-notifications" at "2026-09-07T03:45:26.8732857Z"
+[Licensing::Module] Error: Access token is unavailable; failed to update
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Module] License group:
+  Id: 18968440984417-unity_0207abc1234-UnityProStuXXXX
+  Product: Unity Student
+  Type: Assigned
+  Expiration: 2027-06-01T06:41:27Z
+[Licensing::Client] Successfully updated license, isAsync: True, time: 0.01
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Module] Licensing Background thread has ended after 0.11s

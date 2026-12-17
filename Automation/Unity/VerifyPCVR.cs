@@ -1,0 +1,20 @@
+using System;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Build.Profile;
+using UnityEngine;
+using UnityEngine.XR.OpenXR;
+using UnityEditor.XR.Management;
+
+if (EditorApplication.isPlayingOrWillChangePlaymode) throw new Exception("Expected Edit Mode.");
+var profile = BuildProfile.GetActiveBuildProfile();
+if (profile == null || profile.name != "Digital-Twin PCVR") throw new Exception("PCVR profile is not active.");
+if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.StandaloneWindows64) throw new Exception("Expected Windows x64.");
+if (!profile.overrideGlobalScenes || !profile.scenes.Select(s => s.path).SequenceEqual(new[] { "Assets/Scenes/StartScene.unity", "Assets/Scenes/Sy_scene.unity" }) || profile.scenes.Any(s => !s.enabled)) throw new Exception("Unexpected scenes.");
+var xr = XRGeneralSettingsPerBuildTarget.XRGeneralSettingsForBuildTarget(BuildTargetGroup.Standalone);
+if (xr == null || !xr.Manager.activeLoaders.Any(l => l is OpenXRLoader)) throw new Exception("OpenXR loader missing.");
+var settings = OpenXRSettings.GetSettingsForBuildTargetGroup(BuildTargetGroup.Standalone);
+if (!settings.GetFeatures().Any(f => f.GetType().Name == "OculusTouchControllerProfile" && f.enabled)) throw new Exception("Touch profile missing.");
+if (!PlayerSettings.runInBackground || PlayerSettings.GetGraphicsAPIs(BuildTarget.StandaloneWindows64).Length != 1) throw new Exception("Unexpected player settings.");
+if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64)) throw new Exception("Windows build module missing.");
+System.IO.File.WriteAllText("Automation/Unity/PCVR-verification.txt", "PASS: active Windows x64 PCVR profile; StartScene -> Sy_scene; OpenXR loader; Oculus Touch; background rendering; Windows build module; Edit Mode.\n");

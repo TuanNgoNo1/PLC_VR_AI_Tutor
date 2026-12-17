@@ -1,11 +1,16 @@
 # Track only the minimal Unity project structure.
 /*
 !/.gitignore
+!/AGENTS.md
+!/AI-Tutor-VR-Handoff/
+!/Artifacts/
+!/Automation/
 !/HDCD.md
 !/.vscode/
 !/Assets/
 !/Packages/
 !/ProjectSettings/
+!/Tools/
 !/chats/
 !/gateway/
 !/gateway/fxplc_gateway/
@@ -13,6 +18,14 @@
 !/third_party/
 !/third_party/fxplc/
 !/third_party/fxplc/**
+!/Gioi_thieu_he_thong_IntroductionPanel.docx
+!/PracticeVR.cmd
+!/SoDo_KienTruc_KetNoi_Thuc_Ao_Bai1_Bai2.png
+!/StartVR.cmd
+!/StopVR.cmd
+!/Tài liệu.md
+!/scene-authored-wiring-build.log
+!/wire-routing-compile.log
 
 # Unity generated files and local machine state.
 /[Ll]ibrary/
@@ -27,12 +40,17 @@
 
 # Local tools, exports, and build artifacts.
 /.claude/
-/Tools/
+/.venv/
+**/.venv/
+.env
+**/.env
 /_pdf_extract_demo/
 /build-*/
 /webgl-scorm/
 *.zip
 *.log
+!/scene-authored-wiring-build.log
+!/wire-routing-compile.log
 __pycache__/
 *.pyc
 
@@ -62,4 +80,5 @@ mono_crash.*
 *.apk
 *.aab
 *.unitypackage
+!/AI-Tutor-VR-Handoff/AI-Tutor-VR.unitypackage
 *.app
