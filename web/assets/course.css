@@ -306,3 +306,4 @@ details summary { cursor: pointer; margin: 6px 0; }
 [data-theme=glass] .intro, [data-theme=glass] .nextbar { background: #ffffffbf; border-color: #ffffffe6; }
 .intro .mbar { margin: 12px 0 0 30px; padding: 10px 0 0; border: 0; border-top: 1px solid #f0e1e3; border-radius: 0; background: none; }
 @container course (max-width: 520px) { .intro .mbar { margin-left: 0; } }
+.res td.mono { white-space: nowrap; }

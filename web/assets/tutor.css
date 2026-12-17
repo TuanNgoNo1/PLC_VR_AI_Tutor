@@ -350,3 +350,6 @@ button { transition: background .15s var(--ease), border-color .15s var(--ease),
   .workspace { height: auto; min-height: calc(100dvh - 62px); }
   .mode-learn .lab-panel:not(.expanded) { flex: none; min-height: 44px; }
 }
+/* Tieu de panel khong bi de: tieu de giu nguyen, badge tu cat bang dau ba cham */
+.panel-head h2 { flex: none; }
+.panel-head .badge { min-width: 0; flex: 0 1 auto; }
