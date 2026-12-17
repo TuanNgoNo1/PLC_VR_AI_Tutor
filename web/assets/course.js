@@ -668,17 +668,17 @@ const M_G06 = {
   html: () => `
 <p class="lead">Kết nối GX Works2 và bật Monitor xong (bài 6), giờ chạy hai Test. Bit M luôn bật ON rồi OFF ngay; chỉ ghi các ô nhớ trong bảng.</p>
 ${sec("Test 1", "Thuận 1 vòng ở 10 RPM", `
-<ol class="opsteps"><li><b>Kiểm tra</b>Động cơ đang dừng. Unity nhận dữ liệu mới (COM5).</li>
-<li><b>Đặt số</b>Modify Value: D146 = 10 → Set. D112 = 1 → Set.</li>
-<li><b>Chọn chiều, chế độ</b>M2 ON rồi OFF (thuận). M4 ON rồi OFF (theo số vòng).</li>
-<li><b>Tự kiểm</b>Trên Monitor: D100 = 833, D110 = 5000. Sai thì đặt lại, chưa chạy.</li>
-<li><b>Bắt đầu chấm</b>Sang Unity, bấm <b>BẮT ĐẦU CHẤM TEST 1</b>.</li>
-<li><b>Chạy</b>Về GX Works2: M1 ON rồi OFF. Chờ khoảng 6 giây đến khi động cơ dừng và Unity ghi nhận.</li></ol>`)}
+<ol class="opsteps"><li><b>Kiểm tra</b><span>Động cơ đang dừng. Unity nhận dữ liệu mới (COM5).</span></li>
+<li><b>Đặt số</b><span>Modify Value: D146 = 10 → Set. D112 = 1 → Set.</span></li>
+<li><b>Chọn chiều, chế độ</b><span>M2 ON rồi OFF (thuận). M4 ON rồi OFF (theo số vòng).</span></li>
+<li><b>Tự kiểm</b><span>Trên Monitor: D100 = 833, D110 = 5000. Sai thì đặt lại, chưa chạy.</span></li>
+<li><b>Bắt đầu chấm</b><span>Sang Unity, bấm <b>BẮT ĐẦU CHẤM TEST 1</b>.</span></li>
+<li><b>Chạy</b><span>Về GX Works2: M1 ON rồi OFF. Chờ khoảng 6 giây đến khi động cơ dừng và Unity ghi nhận.</span></li></ol>`)}
 ${sec("Test 2", "Thuận 180° rồi nghịch 180° ở 5 RPM", `
-<ol class="opsteps"><li><b>Đặt số</b>D146 = 5, D114 = 180.</li><li><b>Pha A</b>M2 ON/OFF, M5 ON/OFF. Kiểm D100 = 416, D110 = 2500. Bấm bắt đầu chấm Test 2 trên Unity, rồi M1 ON/OFF.</li>
-<li><b>Chờ</b>Động cơ dừng và Unity báo đã ghi nhận pha A. <b>Không reset encoder.</b></li>
-<li><b>Pha B</b>M8 ON/OFF (nghịch), M5 ON/OFF lại (chế độ bị xóa sau lần chạy trước), rồi M1 ON/OFF.</li>
-<li><b>Xong</b>Đọc điểm. Chưa đạt và còn lượt: bấm <b>CHẤM LẠI</b> trên Unity rồi làm lại. Xong cả hai Test: <b>XEM LẠI VÀ NỘP</b>.</li></ol>`)}
+<ol class="opsteps"><li><b>Đặt số</b><span>D146 = 5, D114 = 180.</span></li><li><b>Pha A</b><span>M2 ON/OFF, M5 ON/OFF. Kiểm D100 = 416, D110 = 2500. Bấm bắt đầu chấm Test 2 trên Unity, rồi M1 ON/OFF.</span></li>
+<li><b>Chờ</b><span>Động cơ dừng và Unity báo đã ghi nhận pha A. <b>Không reset encoder.</b></span></li>
+<li><b>Pha B</b><span>M8 ON/OFF (nghịch), M5 ON/OFF lại (chế độ bị xóa sau lần chạy trước), rồi M1 ON/OFF.</span></li>
+<li><b>Xong</b><span>Đọc điểm. Chưa đạt và còn lượt: bấm <b>CHẤM LẠI</b> trên Unity rồi làm lại. Xong cả hai Test: <b>XEM LẠI VÀ NỘP</b>.</span></li></ol>`)}
 ${sec("Bảng tự kiểm", "Sau khi đặt, xem D100 và D110 trên Monitor", `
 <div class="tscroll"><table class="res"><tr><th>Test</th><th>Bạn ghi</th><th>Chế độ, chiều</th><th>D100 phải là</th><th>D110 phải là</th></tr>
 <tr><td>1 · 1 vòng, 10 RPM</td><td class="mono">D146 = 10, D112 = 1</td><td class="mono">M4, M2</td><td>833</td><td>5000</td></tr>

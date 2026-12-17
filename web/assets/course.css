@@ -201,7 +201,8 @@ input[type=range] { width: 100%; accent-color: var(--primary); height: 30px; }
 .opsteps { counter-reset: s; list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; }
 .opsteps li { counter-increment: s; display: grid; grid-template-columns: 30px 1fr; column-gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
 .opsteps li::before { content: counter(s); grid-row: span 2; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 700; }
-.opsteps b { display: block; }
+.opsteps li > b { display: block; grid-column: 2; }
+.opsteps li > span { grid-column: 2; min-width: 0; }
 .tscroll { overflow-x: auto; }
 .res { border-collapse: collapse; width: 100%; font-size: 14.5px; margin-top: 10px; }
 .res th, .res td { border-bottom: 1px solid var(--line); padding: 7px 9px; text-align: left; }
