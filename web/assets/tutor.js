@@ -1,4 +1,4 @@
-import {mountCourse} from "./course.js?v=14";
+import {mountCourse} from "./course.js?v=16";
 import {setupLayout} from "./layout.js?v=14";
 import {recordMono} from "./voice.js?v=14";
 import {startLab, latestTelemetry} from "./lab.js?v=15";
